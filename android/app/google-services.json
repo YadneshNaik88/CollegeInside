@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "424169348884",
+    "project_id": "collegeinside-e6d2a",
+    "storage_bucket": "collegeinside-e6d2a.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:424169348884:android:2bc22f152fe9776c1c2c01",
+        "android_client_info": {
+          "package_name": "com.example.college_inside"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAMSJqKKVmSRIK7XAJx-5MQPwYOnnkrOqM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
