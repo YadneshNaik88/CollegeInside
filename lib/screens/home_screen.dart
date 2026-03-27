@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../services/firestore_service.dart';
 import '../services/auth_service.dart';
+import 'chat_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -408,8 +409,7 @@ class _HomeFeedTabState extends State<HomeFeedTab> {
   }
 }
 
-// ─────────────────────────────────────────
-// TAB 2 — Find People
+// TAB 2 — Find People (Real Firestore data)
 // ─────────────────────────────────────────
 class FindPeopleTab extends StatefulWidget {
   const FindPeopleTab({super.key});
@@ -420,56 +420,56 @@ class FindPeopleTab extends StatefulWidget {
 
 class _FindPeopleTabState extends State<FindPeopleTab> {
   String selectedFilter = 'Hometown';
-
   final List<String> filters = ['Hometown', 'Interests', 'Course'];
 
-  final List<Map<String, String>> students = [
-    {
-      'name': 'Rohit Sharma',
-      'detail': 'Thane • Computer Engg • 2nd Year',
-      'tag': 'Hometown',
-      'interests': 'Coding, Cricket',
-      'initial': 'R',
-    },
-    {
-      'name': 'Priya Patil',
-      'detail': 'Thane • MBA • 1st Year',
-      'tag': 'Hometown',
-      'interests': 'Music, Dance',
-      'initial': 'P',
-    },
-    {
-      'name': 'Aman Verma',
-      'detail': 'Pune • Computer Engg • 3rd Year',
-      'tag': 'Interests',
-      'interests': 'Coding, Gaming',
-      'initial': 'A',
-    },
-    {
-      'name': 'Sneha Joshi',
-      'detail': 'Nagpur • Electronics • 2nd Year',
-      'tag': 'Interests',
-      'interests': 'Music, Photography',
-      'initial': 'S',
-    },
-    {
-      'name': 'Karan Mehta',
-      'detail': 'Thane • Mechanical • 4th Year',
-      'tag': 'Course',
-      'interests': 'Sports, Travel',
-      'initial': 'K',
-    },
-    {
-      'name': 'Neha Desai',
-      'detail': 'Mumbai • Computer Engg • 1st Year',
-      'tag': 'Course',
-      'interests': 'Coding, Art',
-      'initial': 'N',
-    },
-  ];
+  List<Map<String, dynamic>> students = [];
+  bool isLoading = true;
+  Map<String, dynamic>? currentUser;
 
-  List<Map<String, String>> get filteredStudents {
-    return students.where((s) => s['tag'] == selectedFilter).toList();
+  @override
+  void initState() {
+    super.initState();
+    _loadCurrentUserThenStudents();
+  }
+
+  Future<void> _loadCurrentUserThenStudents() async {
+    final data = await FirestoreService().getProfile();
+    setState(() => currentUser = data);
+    await _loadStudents();
+  }
+
+  Future<void> _loadStudents() async {
+    setState(() => isLoading = true);
+
+    List<Map<String, dynamic>> results = [];
+
+    if (selectedFilter == 'Hometown') {
+      final hometown = currentUser?['hometown'] ?? '';
+      if (hometown.isNotEmpty) {
+        results = await FirestoreService().getUsersByHometown(hometown);
+      } else {
+        results = await FirestoreService().getAllUsers();
+      }
+    } else if (selectedFilter == 'Interests') {
+      final interests = List<String>.from(currentUser?['interests'] ?? []);
+      if (interests.isNotEmpty) {
+        results = await FirestoreService().getUsersByInterest(interests.first);
+      } else {
+        results = await FirestoreService().getAllUsers();
+      }
+    } else if (selectedFilter == 'Course') {
+      final course = currentUser?['course'] ?? '';
+      if (course.isNotEmpty) {
+        results = await FirestoreService().getUsersByCourse(course);
+      } else {
+        results = await FirestoreService().getAllUsers();
+      }
+    }
+
+    setState(() {
+      students = results;
+      isLoading = false;
+    });
   }
 
   @override
@@ -496,11 +496,15 @@ class _FindPeopleTabState extends State<FindPeopleTab> {
 
             const SizedBox(height: 20),
 
+            // Filter chips
             Row(
               children: filters.map((filter) {
                 final isSelected = selectedFilter == filter;
                 return GestureDetector(
-                  onTap: () => setState(() => selectedFilter = filter),
+                  onTap: () async {
+                    setState(() => selectedFilter = filter);
+                    await _loadStudents();
+                  },
                   child: Container(
                     margin: const EdgeInsets.only(right: 10),
                     padding: const EdgeInsets.symmetric(
@@ -530,14 +534,50 @@ class _FindPeopleTabState extends State<FindPeopleTab> {
 
             const SizedBox(height: 20),
 
+            // Student list
             Expanded(
-              child: ListView.builder(
-                itemCount: filteredStudents.length,
-                itemBuilder: (context, index) {
-                  final student = filteredStudents[index];
-                  return _studentCard(student);
-                },
-              ),
+              child: isLoading
+                  ? const Center(
+                      child: CircularProgressIndicator(
+                        color: Color(0xFF6C63FF),
+                      ),
+                    )
+                  : students.isEmpty
+                  ? Center(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const Icon(
+                            Icons.people_outline,
+                            size: 60,
+                            color: Colors.grey,
+                          ),
+                          const SizedBox(height: 12),
+                          const Text(
+                            'No students found',
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                              color: Color(0xFF1A1A2E),
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            'Be the first from your ${selectedFilter.toLowerCase()}!',
+                            style: const TextStyle(
+                              color: Colors.grey,
+                              fontSize: 13,
+                            ),
+                          ),
+                        ],
+                      ),
+                    )
+                  : ListView.builder(
+                      itemCount: students.length,
+                      itemBuilder: (context, index) {
+                        return _studentCard(students[index]);
+                      },
+                    ),
             ),
           ],
         ),
@@ -545,7 +585,14 @@ class _FindPeopleTabState extends State<FindPeopleTab> {
     );
   }
 
-  Widget _studentCard(Map<String, String> student) {
+  Widget _studentCard(Map<String, dynamic> student) {
+    final name = student['name'] ?? 'Student';
+    final course = student['course'] ?? '';
+    final year = student['year'] ?? '';
+    final hometown = student['hometown'] ?? '';
+    final interests = List<String>.from(student['interests'] ?? []);
+    final initial = name.isNotEmpty ? name[0].toUpperCase() : 'S';
+
     return Container(
       margin: const EdgeInsets.only(bottom: 14),
       padding: const EdgeInsets.all(16),
@@ -562,11 +609,12 @@ class _FindPeopleTabState extends State<FindPeopleTab> {
       ),
       child: Row(
         children: [
+          // Avatar
           CircleAvatar(
             radius: 26,
             backgroundColor: const Color(0xFF6C63FF),
             child: Text(
-              student['initial']!,
+              initial,
               style: const TextStyle(
                 color: Colors.white,
                 fontWeight: FontWeight.bold,
@@ -577,12 +625,13 @@ class _FindPeopleTabState extends State<FindPeopleTab> {
 
           const SizedBox(width: 14),
 
+          // Info
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  student['name']!,
+                  name,
                   style: const TextStyle(
                     fontWeight: FontWeight.bold,
                     fontSize: 15,
@@ -591,43 +640,55 @@ class _FindPeopleTabState extends State<FindPeopleTab> {
                 ),
                 const SizedBox(height: 3),
                 Text(
-                  student['detail']!,
+                  '$hometown • $course • $year',
                   style: const TextStyle(color: Colors.grey, fontSize: 12),
                 ),
                 const SizedBox(height: 6),
-                Wrap(
-                  spacing: 6,
-                  children: student['interests']!
-                      .split(', ')
-                      .map(
-                        (interest) => Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 3,
-                          ),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFF0EFFF),
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: Text(
-                            interest,
-                            style: const TextStyle(
-                              fontSize: 11,
-                              color: Color(0xFF6C63FF),
+                if (interests.isNotEmpty)
+                  Wrap(
+                    spacing: 6,
+                    children: interests
+                        .take(3)
+                        .map(
+                          (interest) => Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 3,
+                            ),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFF0EFFF),
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Text(
+                              interest,
+                              style: const TextStyle(
+                                fontSize: 11,
+                                color: Color(0xFF6C63FF),
+                              ),
                             ),
                           ),
-                        ),
-                      )
-                      .toList(),
-                ),
+                        )
+                        .toList(),
+                  ),
               ],
             ),
           ),
 
           const SizedBox(width: 10),
 
+          // Chat button
           ElevatedButton(
-            onPressed: () {},
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => ChatScreen(
+                    otherUid: student['uid'],
+                    otherName: student['name'] ?? 'Student',
+                  ),
+                ),
+              );
+            },
             style: ElevatedButton.styleFrom(
               backgroundColor: const Color(0xFF6C63FF),
               foregroundColor: Colors.white,

@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'firebase_options.dart';
 import 'screens/signup_screen.dart';
 import 'screens/login_screen.dart';
+import 'screens/home_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -23,7 +25,36 @@ class CollegeInsideApp extends StatelessWidget {
         useMaterial3: true,
         fontFamily: 'Roboto',
       ),
-      home: const WelcomeScreen(),
+      home: const AuthWrapper(),
+    );
+  }
+}
+
+// Decides which screen to show based on login state
+class AuthWrapper extends StatelessWidget {
+  const AuthWrapper({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder<User?>(
+      stream: FirebaseAuth.instance.authStateChanges(),
+      builder: (context, snapshot) {
+        // Still checking login state
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Scaffold(
+            backgroundColor: Color(0xFF6C63FF),
+            body: Center(child: CircularProgressIndicator(color: Colors.white)),
+          );
+        }
+
+        // User is logged in → go to Home
+        if (snapshot.hasData) {
+          return HomeScreen();
+        }
+
+        // User is not logged in → show Welcome Screen
+        return const WelcomeScreen();
+      },
     );
   }
 }
@@ -42,7 +73,7 @@ class WelcomeScreen extends StatelessWidget {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                // Logo / Icon
+                // Logo
                 Container(
                   width: 100,
                   height: 100,
@@ -59,7 +90,6 @@ class WelcomeScreen extends StatelessWidget {
 
                 const SizedBox(height: 32),
 
-                // App name
                 const Text(
                   'CollegeInside',
                   style: TextStyle(
@@ -71,7 +101,6 @@ class WelcomeScreen extends StatelessWidget {
 
                 const SizedBox(height: 12),
 
-                // Tagline
                 const Text(
                   'Find your people, discover your campus,\nfeel at home.',
                   textAlign: TextAlign.center,
