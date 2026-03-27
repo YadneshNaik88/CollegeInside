@@ -165,4 +165,24 @@ class FirestoreService {
         .orderBy('timestamp', descending: false)
         .snapshots();
   }
+
+  // Get all chats for current user
+  Stream<QuerySnapshot> getMyChats() {
+    final myUid = _auth.currentUser?.uid ?? '';
+    return _db
+        .collection('chats')
+        .where('users', arrayContains: myUid)
+        .orderBy('lastMessageTime', descending: true)
+        .snapshots();
+  }
+
+  // Get any user's profile by UID
+  Future<Map<String, dynamic>?> getUserProfile(String uid) async {
+    try {
+      final doc = await _db.collection('users').doc(uid).get();
+      return doc.data();
+    } catch (e) {
+      return null;
+    }
+  }
 }
