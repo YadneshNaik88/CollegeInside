@@ -185,4 +185,235 @@ class FirestoreService {
       return null;
     }
   }
+
+  // Count communities joined by user
+  Future<int> getCommunitiesCount() async {
+    try {
+      final uid = _auth.currentUser?.uid;
+      if (uid == null) return 0;
+      final snapshot = await _db
+          .collection('community_members')
+          .where('uid', isEqualTo: uid)
+          .get();
+      return snapshot.docs.length;
+    } catch (e) {
+      return 0;
+    }
+  }
+
+  // Count unique conversations (connections)
+  Future<int> getConnectionsCount() async {
+    try {
+      final uid = _auth.currentUser?.uid;
+      if (uid == null) return 0;
+      final snapshot = await _db
+          .collection('chats')
+          .where('users', arrayContains: uid)
+          .get();
+      return snapshot.docs.length;
+    } catch (e) {
+      return 0;
+    }
+  }
+
+  // Count total messages sent (karma)
+  Future<int> getKarmaCount() async {
+    try {
+      final uid = _auth.currentUser?.uid;
+      if (uid == null) return 0;
+
+      // Get all chats user is part of
+      final chatsSnap = await _db
+          .collection('chats')
+          .where('users', arrayContains: uid)
+          .get();
+
+      int total = 0;
+      for (final chat in chatsSnap.docs) {
+        final messagesSnap = await chat.reference
+            .collection('messages')
+            .where('senderId', isEqualTo: uid)
+            .get();
+        total += messagesSnap.docs.length;
+      }
+      return total;
+    } catch (e) {
+      return 0;
+    }
+  }
+
+  // Join a community
+  Future<void> joinCommunity(String communityId, String communityName) async {
+    try {
+      final uid = _auth.currentUser?.uid;
+      if (uid == null) return;
+
+      // Add to community_members
+      await _db.collection('community_members').doc('${communityId}_$uid').set({
+        'uid': uid,
+        'communityId': communityId,
+        'communityName': communityName,
+        'joinedAt': FieldValue.serverTimestamp(),
+      });
+
+      // Increment member count
+      await _db.collection('communities').doc(communityId).set({
+        'name': communityName,
+        'memberCount': FieldValue.increment(1),
+      }, SetOptions(merge: true));
+    } catch (e) {
+      print('Error joining community: $e');
+    }
+  }
+
+  // Leave a community
+  Future<void> leaveCommunity(String communityId) async {
+    try {
+      final uid = _auth.currentUser?.uid;
+      if (uid == null) return;
+
+      // Remove from community_members
+      await _db
+          .collection('community_members')
+          .doc('${communityId}_$uid')
+          .delete();
+
+      // Decrement member count
+      await _db.collection('communities').doc(communityId).update({
+        'memberCount': FieldValue.increment(-1),
+      });
+    } catch (e) {
+      print('Error leaving community: $e');
+    }
+  }
+
+  // Get communities joined by current user
+  Future<List<String>> getJoinedCommunityIds() async {
+    try {
+      final uid = _auth.currentUser?.uid;
+      if (uid == null) return [];
+
+      final snapshot = await _db
+          .collection('community_members')
+          .where('uid', isEqualTo: uid)
+          .get();
+
+      return snapshot.docs
+          .map((doc) => doc.data()['communityId'] as String)
+          .toList();
+    } catch (e) {
+      return [];
+    }
+  }
+
+  // Get real member count for a community
+  Stream<int> getCommunityMemberCount(String communityId) {
+    return _db
+        .collection('community_members')
+        .where('communityId', isEqualTo: communityId)
+        .snapshots()
+        .map((snap) => snap.docs.length);
+  }
+
+  // Check if current user is admin
+  Future<bool> isAdmin() async {
+    try {
+      final uid = _auth.currentUser?.uid;
+      if (uid == null) return false;
+      final doc = await _db.collection('users').doc(uid).get();
+      return doc.data()?['role'] == 'admin';
+    } catch (e) {
+      return false;
+    }
+  }
+
+  // Add event
+  Future<String?> addEvent({
+    required String title,
+    required String date,
+    required String location,
+    required String colorHex,
+  }) async {
+    try {
+      await _db.collection('events').add({
+        'title': title,
+        'date': date,
+        'location': location,
+        'colorHex': colorHex,
+        'createdAt': FieldValue.serverTimestamp(),
+      });
+      return null;
+    } catch (e) {
+      return e.toString();
+    }
+  }
+
+  // Delete event
+  Future<void> deleteEvent(String eventId) async {
+    await _db.collection('events').doc(eventId).delete();
+  }
+
+  // Get events stream
+  Stream<QuerySnapshot> getEvents() {
+    return _db
+        .collection('events')
+        .orderBy('createdAt', descending: false)
+        .snapshots();
+  }
+
+  // Update mess menu
+  Future<String?> updateMessMenu({
+    required String lunch,
+    required double lunchRating,
+    required String dinner,
+    required double dinnerRating,
+  }) async {
+    try {
+      await _db.collection('mess_menu').doc('today').set({
+        'lunch': lunch,
+        'lunchRating': lunchRating,
+        'dinner': dinner,
+        'dinnerRating': dinnerRating,
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+      return null;
+    } catch (e) {
+      return e.toString();
+    }
+  }
+
+  // Get mess menu stream
+  Stream<DocumentSnapshot> getMessMenu() {
+    return _db.collection('mess_menu').doc('today').snapshots();
+  }
+
+  // Add announcement
+  Future<String?> addAnnouncement({
+    required String title,
+    required String body,
+  }) async {
+    try {
+      await _db.collection('announcements').add({
+        'title': title,
+        'body': body,
+        'createdAt': FieldValue.serverTimestamp(),
+      });
+      return null;
+    } catch (e) {
+      return e.toString();
+    }
+  }
+
+  // Delete announcement
+  Future<void> deleteAnnouncement(String id) async {
+    await _db.collection('announcements').doc(id).delete();
+  }
+
+  // Get announcements stream
+  Stream<QuerySnapshot> getAnnouncements() {
+    return _db
+        .collection('announcements')
+        .orderBy('createdAt', descending: true)
+        .snapshots();
+  }
 }

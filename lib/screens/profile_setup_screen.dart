@@ -26,31 +26,37 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
     'Third Year',
     'Fourth Year',
   ];
+
   final List<String> courses = [
     'Computer Engineering',
+    'Software Engineering',
+    'AI & ML',
+    'Data Science',
+    'Information Technology',
+    'Electronics & Telecom',
     'Mechanical Engineering',
     'Civil Engineering',
-    'Electronics',
-    'MBA',
-    'BCA',
-    'Other',
+    'Chemical Engineering',
+    'Design',
   ];
+
   final List<String> types = ['Hosteller', 'Day Scholar'];
 
-  final List<String> allInterests = [
-    'Music',
-    'Sports',
-    'Coding',
-    'Movies',
-    'Gaming',
-    'Reading',
-    'Dance',
-    'Art',
-    'Photography',
-    'Cooking',
-    'Travel',
-    'Fitness',
+  final List<Map<String, dynamic>> allInterests = [
+    {'label': 'Music', 'icon': Icons.music_note},
+    {'label': 'Sports', 'icon': Icons.sports_soccer},
+    {'label': 'Coding', 'icon': Icons.code},
+    {'label': 'Movies', 'icon': Icons.movie_outlined},
+    {'label': 'Gaming', 'icon': Icons.sports_esports},
+    {'label': 'Reading', 'icon': Icons.menu_book},
+    {'label': 'Dance', 'icon': Icons.accessibility_new},
+    {'label': 'Art', 'icon': Icons.palette_outlined},
+    {'label': 'Photography', 'icon': Icons.camera_alt_outlined},
+    {'label': 'Cooking', 'icon': Icons.restaurant_outlined},
+    {'label': 'Travel', 'icon': Icons.flight_outlined},
+    {'label': 'Fitness', 'icon': Icons.fitness_center},
   ];
+
   final List<String> selectedInterests = [];
 
   Future<void> _handleContinue() async {
@@ -80,11 +86,6 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
       errorMessage = null;
     });
 
-    print('=== Saving profile ===');
-    print('Name: ${_nameController.text.trim()}');
-    print('Year: $selectedYear');
-    print('Course: $selectedCourse');
-
     final error = await _firestoreService.saveProfile(
       name: _nameController.text.trim(),
       year: selectedYear!,
@@ -93,8 +94,6 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
       type: selectedType!,
       interests: selectedInterests,
     );
-
-    print('=== Save result: $error ===');
 
     setState(() => isLoading = false);
 
@@ -112,204 +111,276 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 40),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'Set up your profile',
-                style: TextStyle(
-                  fontSize: 28,
-                  fontWeight: FontWeight.bold,
-                  color: Color(0xFF1A1A2E),
-                ),
+      backgroundColor: const Color(0xFFF5F6FA),
+      body: Column(
+        children: [
+          // Navy header
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.fromLTRB(28, 60, 28, 32),
+            decoration: const BoxDecoration(
+              color: Color(0xFF1B2A6B),
+              borderRadius: BorderRadius.only(
+                bottomLeft: Radius.circular(32),
+                bottomRight: Radius.circular(32),
               ),
-              const SizedBox(height: 8),
-              const Text(
-                'Help us find your people.',
-                style: TextStyle(fontSize: 15, color: Colors.grey),
-              ),
-
-              const SizedBox(height: 32),
-
-              _label('Full Name'),
-              const SizedBox(height: 8),
-              _inputField(
-                controller: _nameController,
-                hint: 'Your name',
-                icon: Icons.person_outline,
-              ),
-
-              const SizedBox(height: 20),
-
-              _label('Year'),
-              const SizedBox(height: 8),
-              _dropdown(
-                value: selectedYear,
-                hint: 'Select your year',
-                items: years,
-                onChanged: (val) => setState(() => selectedYear = val),
-              ),
-
-              const SizedBox(height: 20),
-
-              _label('Course'),
-              const SizedBox(height: 8),
-              _dropdown(
-                value: selectedCourse,
-                hint: 'Select your course',
-                items: courses,
-                onChanged: (val) => setState(() => selectedCourse = val),
-              ),
-
-              const SizedBox(height: 20),
-
-              _label('Hometown / City'),
-              const SizedBox(height: 8),
-              _inputField(
-                controller: _hometownController,
-                hint: 'e.g. Thane, Pune, Nagpur',
-                icon: Icons.location_city_outlined,
-              ),
-
-              const SizedBox(height: 20),
-
-              _label('I am a...'),
-              const SizedBox(height: 8),
-              Row(
-                children: types.map((type) {
-                  final isSelected = selectedType == type;
-                  return Expanded(
-                    child: GestureDetector(
-                      onTap: () => setState(() => selectedType = type),
-                      child: Container(
-                        margin: const EdgeInsets.only(right: 8),
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                        decoration: BoxDecoration(
-                          color: isSelected
-                              ? const Color(0xFF6C63FF)
-                              : const Color(0xFFF0EFFF),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Text(
-                          type,
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            color: isSelected
-                                ? Colors.white
-                                : const Color(0xFF6C63FF),
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                    ),
-                  );
-                }).toList(),
-              ),
-
-              const SizedBox(height: 24),
-
-              _label('Your Interests'),
-              const SizedBox(height: 4),
-              const Text(
-                'Pick as many as you like',
-                style: TextStyle(fontSize: 12, color: Colors.grey),
-              ),
-              const SizedBox(height: 12),
-              Wrap(
-                spacing: 10,
-                runSpacing: 10,
-                children: allInterests.map((interest) {
-                  final isSelected = selectedInterests.contains(interest);
-                  return GestureDetector(
-                    onTap: () {
-                      setState(() {
-                        if (isSelected) {
-                          selectedInterests.remove(interest);
-                        } else {
-                          selectedInterests.add(interest);
-                        }
-                      });
-                    },
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 8,
-                      ),
-                      decoration: BoxDecoration(
-                        color: isSelected
-                            ? const Color(0xFF6C63FF)
-                            : const Color(0xFFF0EFFF),
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Text(
-                        interest,
-                        style: TextStyle(
-                          color: isSelected
-                              ? Colors.white
-                              : const Color(0xFF6C63FF),
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ),
-                  );
-                }).toList(),
-              ),
-
-              // Error message
-              if (errorMessage != null) ...[
-                const SizedBox(height: 16),
+            ),
+            child: const Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
                 Text(
-                  errorMessage!,
-                  style: const TextStyle(color: Colors.red, fontSize: 13),
+                  'Set Up Profile',
+                  style: TextStyle(
+                    fontSize: 28,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.white,
+                  ),
+                ),
+                SizedBox(height: 6),
+                Text(
+                  'Tell us about yourself',
+                  style: TextStyle(color: Colors.white60, fontSize: 14),
                 ),
               ],
+            ),
+          ),
 
-              const SizedBox(height: 40),
+          // Form
+          Expanded(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const SizedBox(height: 8),
 
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: isLoading ? null : _handleContinue,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF6C63FF),
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
+                  _label('Full Name'),
+                  const SizedBox(height: 8),
+                  _inputField(
+                    controller: _nameController,
+                    hint: 'Your full name',
+                    icon: Icons.person_outline,
                   ),
-                  child: isLoading
-                      ? const CircularProgressIndicator(color: Colors.white)
-                      : const Text(
-                          'Continue',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
+
+                  const SizedBox(height: 20),
+
+                  _label('Year'),
+                  const SizedBox(height: 8),
+                  _dropdown(
+                    value: selectedYear,
+                    hint: 'Select your year',
+                    items: years,
+                    onChanged: (val) => setState(() => selectedYear = val),
+                  ),
+
+                  const SizedBox(height: 20),
+
+                  _label('Course'),
+                  const SizedBox(height: 8),
+                  _dropdown(
+                    value: selectedCourse,
+                    hint: 'Select your course',
+                    items: courses,
+                    onChanged: (val) => setState(() => selectedCourse = val),
+                  ),
+
+                  const SizedBox(height: 20),
+
+                  _label('Hometown / City'),
+                  const SizedBox(height: 8),
+                  _inputField(
+                    controller: _hometownController,
+                    hint: 'e.g. Thane, Pune, Nagpur',
+                    icon: Icons.location_city_outlined,
+                  ),
+
+                  const SizedBox(height: 20),
+
+                  _label('I am a...'),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: types.map((type) {
+                      final isSelected = selectedType == type;
+                      return Expanded(
+                        child: GestureDetector(
+                          onTap: () => setState(() => selectedType = type),
+                          child: Container(
+                            margin: const EdgeInsets.only(right: 8),
+                            padding: const EdgeInsets.symmetric(vertical: 14),
+                            decoration: BoxDecoration(
+                              color: isSelected
+                                  ? const Color(0xFF1B2A6B)
+                                  : Colors.white,
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                color: isSelected
+                                    ? const Color(0xFF1B2A6B)
+                                    : const Color(0xFFE8EAF0),
+                              ),
+                            ),
+                            child: Text(
+                              type,
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                color: isSelected
+                                    ? Colors.white
+                                    : const Color(0xFF1B2A6B),
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
                           ),
                         ),
-                ),
+                      );
+                    }).toList(),
+                  ),
+
+                  const SizedBox(height: 24),
+
+                  _label('Your Interests'),
+                  const SizedBox(height: 4),
+                  const Text(
+                    'Pick as many as you like',
+                    style: TextStyle(fontSize: 12, color: Colors.grey),
+                  ),
+                  const SizedBox(height: 12),
+
+                  GridView.count(
+                    crossAxisCount: 3,
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    crossAxisSpacing: 10,
+                    mainAxisSpacing: 10,
+                    childAspectRatio: 2.2,
+                    children: allInterests.map((interest) {
+                      final isSelected = selectedInterests.contains(
+                        interest['label'],
+                      );
+                      return GestureDetector(
+                        onTap: () {
+                          setState(() {
+                            if (isSelected) {
+                              selectedInterests.remove(interest['label']);
+                            } else {
+                              selectedInterests.add(interest['label']);
+                            }
+                          });
+                        },
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: isSelected
+                                ? const Color(0xFF1B2A6B)
+                                : Colors.white,
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(
+                              color: isSelected
+                                  ? const Color(0xFF1B2A6B)
+                                  : const Color(0xFFE8EAF0),
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(
+                                interest['icon'] as IconData,
+                                size: 14,
+                                color: isSelected
+                                    ? Colors.white
+                                    : const Color(0xFF1B2A6B),
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                interest['label'],
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: isSelected
+                                      ? Colors.white
+                                      : const Color(0xFF1B2A6B),
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    }).toList(),
+                  ),
+
+                  if (errorMessage != null) ...[
+                    const SizedBox(height: 16),
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: Colors.red.shade50,
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: Colors.red.shade200),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.error_outline,
+                            color: Colors.red.shade400,
+                            size: 16,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              errorMessage!,
+                              style: TextStyle(
+                                color: Colors.red.shade700,
+                                fontSize: 13,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+
+                  const SizedBox(height: 32),
+
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton(
+                      onPressed: isLoading ? null : _handleContinue,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF1B2A6B),
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 16),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        elevation: 0,
+                      ),
+                      child: isLoading
+                          ? const CircularProgressIndicator(color: Colors.white)
+                          : const Text(
+                              'Continue →',
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                    ),
+                  ),
+
+                  const SizedBox(height: 30),
+                ],
               ),
-            ],
+            ),
           ),
-        ),
+        ],
       ),
     );
   }
 
-  Widget _label(String text) {
-    return Text(
-      text,
-      style: const TextStyle(
-        fontWeight: FontWeight.w600,
-        fontSize: 14,
-        color: Color(0xFF1A1A2E),
-      ),
-    );
-  }
+  Widget _label(String text) => Text(
+    text,
+    style: const TextStyle(
+      fontWeight: FontWeight.w600,
+      fontSize: 14,
+      color: Color(0xFF1B2A6B),
+    ),
+  );
 
   Widget _inputField({
     required TextEditingController controller,
@@ -320,18 +391,21 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
       controller: controller,
       decoration: InputDecoration(
         hintText: hint,
-        prefixIcon: Icon(icon),
+        hintStyle: const TextStyle(color: Colors.grey, fontSize: 14),
+        prefixIcon: Icon(icon, color: const Color(0xFF1B2A6B), size: 20),
+        filled: true,
+        fillColor: Colors.white,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: Color(0xFFE0E0E0)),
+          borderSide: const BorderSide(color: Color(0xFFE8EAF0)),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: Color(0xFFE0E0E0)),
+          borderSide: const BorderSide(color: Color(0xFFE8EAF0)),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: Color(0xFF6C63FF)),
+          borderSide: const BorderSide(color: Color(0xFF1B2A6B), width: 1.5),
         ),
       ),
     );
@@ -345,19 +419,24 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
   }) {
     return DropdownButtonFormField<String>(
       value: value,
-      hint: Text(hint, style: const TextStyle(color: Colors.grey)),
+      hint: Text(
+        hint,
+        style: const TextStyle(color: Colors.grey, fontSize: 14),
+      ),
       decoration: InputDecoration(
+        filled: true,
+        fillColor: Colors.white,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: Color(0xFFE0E0E0)),
+          borderSide: const BorderSide(color: Color(0xFFE8EAF0)),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: Color(0xFFE0E0E0)),
+          borderSide: const BorderSide(color: Color(0xFFE8EAF0)),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: Color(0xFF6C63FF)),
+          borderSide: const BorderSide(color: Color(0xFF1B2A6B), width: 1.5),
         ),
       ),
       items: items
