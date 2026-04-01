@@ -1,1 +1,37 @@
-{"flutter":{"platforms":{"android":{"default":{"projectId":"collegeinside-e6d2a","appId":"1:424169348884:android:2bc22f152fe9776c1c2c01","fileOutput":"android/app/google-services.json"}},"dart":{"lib/firebase_options.dart":{"projectId":"collegeinside-e6d2a","configurations":{"android":"1:424169348884:android:2bc22f152fe9776c1c2c01","ios":"1:424169348884:ios:0969f3a57b02064a1c2c01","web":"1:424169348884:web:25349f0180572e501c2c01"}}}}}}
+{
+  "flutter": {
+    "platforms": {
+      "android": {
+        "default": {
+          "projectId": "collegeinside-e6d2a",
+          "appId": "1:424169348884:android:2bc22f152fe9776c1c2c01",
+          "fileOutput": "android/app/google-services.json"
+        }
+      },
+      "dart": {
+        "lib/firebase_options.dart": {
+          "projectId": "collegeinside-e6d2a",
+          "configurations": {
+            "android": "1:424169348884:android:2bc22f152fe9776c1c2c01",
+            "ios": "1:424169348884:ios:0969f3a57b02064a1c2c01",
+            "web": "1:424169348884:web:25349f0180572e501c2c01"
+          }
+        }
+      }
+    }
+  },
+  "hosting": {
+    "public": "build/web",
+    "ignore": [
+      "firebase.json",
+      "**/.*",
+      "**/node_modules/**"
+    ],
+    "rewrites": [
+      {
+        "source": "**",
+        "destination": "/index.html"
+      }
+    ]
+  }
+}

@@ -7,6 +7,10 @@ import 'chat_screen.dart';
 import 'edit_profile_screen.dart';
 import 'community_chat_screen.dart';
 import 'admin_screen.dart';
+import 'student_profile_screen.dart';
+import 'mess_finder_screen.dart';
+import 'buy_sell_screen.dart';
+import 'peer_support_screen.dart';
 
 // ─────────────────────────────────────────
 // THEME CONSTANTS
@@ -112,6 +116,8 @@ class _HomeFeedTabState extends State<HomeFeedTab> {
   List<Map<String, dynamic>> events = [];
   Map<String, dynamic>? messMenu;
   List<Map<String, dynamic>> announcements = [];
+  String homeSearchQuery = '';
+  bool _showSearchResults = false;
 
   @override
   void initState() {
@@ -122,6 +128,36 @@ class _HomeFeedTabState extends State<HomeFeedTab> {
   Future<void> _loadProfile() async {
     final data = await FirestoreService().getProfile();
     setState(() => userData = data);
+    _listenToFeed();
+  }
+
+  void _listenToFeed() {
+    FirestoreService().getEvents().listen((snapshot) {
+      setState(() {
+        events = snapshot.docs
+            .map((doc) => {...doc.data() as Map<String, dynamic>, 'id': doc.id})
+            .toList();
+      });
+    });
+
+    FirestoreService().getMessMenu().listen((snapshot) {
+      if (snapshot.exists) {
+        setState(() => messMenu = snapshot.data() as Map<String, dynamic>);
+      }
+    });
+
+    FirestoreService().getAnnouncements().listen((snapshot) {
+      setState(() {
+        announcements = snapshot.docs
+            .map((doc) => {...doc.data() as Map<String, dynamic>, 'id': doc.id})
+            .toList();
+      });
+    });
+  }
+
+  Color _hexToColor(String hex) {
+    hex = hex.replaceAll('#', '');
+    return Color(int.parse('FF$hex', radix: 16));
   }
 
   @override
@@ -132,241 +168,663 @@ class _HomeFeedTabState extends State<HomeFeedTab> {
     final year = userData?['year'] ?? '';
 
     return SafeArea(
-      child: SingleChildScrollView(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Navy header
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
-              decoration: const BoxDecoration(
-                color: kNavy,
-                borderRadius: BorderRadius.only(
-                  bottomLeft: Radius.circular(28),
-                  bottomRight: Radius.circular(28),
-                ),
+      child: Column(
+        children: [
+          // ── Navy Header ──
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
+            decoration: const BoxDecoration(
+              color: kNavy,
+              borderRadius: BorderRadius.only(
+                bottomLeft: Radius.circular(28),
+                bottomRight: Radius.circular(28),
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Hey, $name 👋',
-                            style: const TextStyle(
-                              fontSize: 22,
-                              fontWeight: FontWeight.bold,
-                              color: kWhite,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            course.isNotEmpty
-                                ? '$course • $year'
-                                : 'MIT Academy of Engineering',
-                            style: const TextStyle(
-                              color: Colors.white60,
-                              fontSize: 13,
-                            ),
-                          ),
-                        ],
-                      ),
-                      CircleAvatar(
-                        radius: 24,
-                        backgroundColor: kGold,
-                        child: Text(
-                          initial,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Hey, $name 👋',
                           style: const TextStyle(
-                            color: kWhite,
+                            fontSize: 22,
                             fontWeight: FontWeight.bold,
-                            fontSize: 18,
+                            color: kWhite,
                           ),
                         ),
-                      ),
-                    ],
-                  ),
+                        const SizedBox(height: 4),
+                        Text(
+                          course.isNotEmpty
+                              ? '$course • $year'
+                              : 'MIT Academy of Engineering',
+                          style: const TextStyle(
+                            color: Colors.white60,
+                            fontSize: 13,
+                          ),
+                        ),
+                      ],
+                    ),
+                    Row(
+                      children: [
+                        GestureDetector(
+                          onTap: () {
+                            _loadProfile();
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('Feed refreshed!'),
+                                duration: Duration(seconds: 1),
+                                backgroundColor: kNavy,
+                              ),
+                            );
+                          },
+                          child: Container(
+                            margin: const EdgeInsets.only(right: 10),
+                            padding: const EdgeInsets.all(8),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withOpacity(0.15),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: const Icon(
+                              Icons.refresh,
+                              color: Colors.white,
+                              size: 20,
+                            ),
+                          ),
+                        ),
+                        CircleAvatar(
+                          radius: 24,
+                          backgroundColor: kGold,
+                          child: Text(
+                            initial,
+                            style: const TextStyle(
+                              color: kWhite,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 18,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
 
-                  const SizedBox(height: 20),
+                const SizedBox(height: 20),
 
-                  // Search bar
-                  Container(
-                    padding: const EdgeInsets.symmetric(
+                // Search bar
+                TextField(
+                  onChanged: (value) {
+                    setState(() {
+                      homeSearchQuery = value.toLowerCase();
+                      _showSearchResults = value.isNotEmpty;
+                    });
+                  },
+                  decoration: InputDecoration(
+                    hintText: 'Search students, events...',
+                    hintStyle: const TextStyle(
+                      color: Colors.white54,
+                      fontSize: 14,
+                    ),
+                    prefixIcon: const Icon(
+                      Icons.search,
+                      color: Colors.white54,
+                      size: 20,
+                    ),
+                    suffixIcon: homeSearchQuery.isNotEmpty
+                        ? GestureDetector(
+                            onTap: () => setState(() {
+                              homeSearchQuery = '';
+                              _showSearchResults = false;
+                            }),
+                            child: const Icon(
+                              Icons.close,
+                              color: Colors.white54,
+                              size: 20,
+                            ),
+                          )
+                        : null,
+                    filled: true,
+                    fillColor: Colors.white.withOpacity(0.15),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide.none,
+                    ),
+                    contentPadding: const EdgeInsets.symmetric(
                       horizontal: 16,
                       vertical: 12,
                     ),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.12),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: const Row(
-                      children: [
-                        Icon(Icons.search, color: Colors.white54, size: 20),
-                        SizedBox(width: 10),
-                        Text(
-                          'Search students, events...',
-                          style: TextStyle(color: Colors.white54, fontSize: 14),
-                        ),
-                      ],
-                    ),
                   ),
-                ],
-              ),
+                  style: const TextStyle(color: Colors.white),
+                ),
+              ],
             ),
+          ),
+          // ── End Header ──
 
-            Padding(
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Quick Actions
-                  _sectionTitle('Quick Actions'),
-                  const SizedBox(height: 14),
-                  Row(
-                    children: [
-                      _quickAction(
-                        Icons.restaurant_menu_outlined,
-                        'Mess\nReview',
-                        const Color(0xFFFFF3E0),
-                        kGold,
-                      ),
-                      _quickAction(
-                        Icons.store_outlined,
-                        'Buy /\nSell',
-                        const Color(0xFFE8F5E9),
-                        const Color(0xFF2E7D32),
-                      ),
-                      _quickAction(
-                        Icons.map_outlined,
-                        'Campus\nGuide',
-                        const Color(0xFFE3F2FD),
-                        kNavy,
-                      ),
-                      _quickAction(
-                        Icons.favorite_outline,
-                        'Wellbeing',
-                        const Color(0xFFFCE4EC),
-                        const Color(0xFFC2185B),
-                      ),
-                    ],
-                  ),
+          // ── Body ──
+          Expanded(
+            child: _showSearchResults
+                ? _buildSearchResults()
+                : RefreshIndicator(
+                    color: kNavy,
+                    onRefresh: () async {
+                      await _loadProfile();
+                    },
+                    child: SingleChildScrollView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      padding: const EdgeInsets.all(20),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          // Quick Actions
+                          _sectionTitle('Quick Actions'),
+                          const SizedBox(height: 14),
+                          Row(
+                            children: [
+                              _quickActionTap(
+                                Icons.restaurant_menu_outlined,
+                                'Mess\nFinder',
+                                const Color(0xFFFFF3E0),
+                                kGold,
+                                () => Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (context) =>
+                                        const MessFinderScreen(),
+                                  ),
+                                ),
+                              ),
+                              _quickActionTap(
+                                Icons.store_outlined,
+                                'Buy /\nSell',
+                                const Color(0xFFE8F5E9),
+                                const Color(0xFF2E7D32),
+                                () => Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (context) => const BuySellScreen(),
+                                  ),
+                                ),
+                              ),
+                              _quickActionTap(
+                                Icons.map_outlined,
+                                'Campus\nGuide',
+                                const Color(0xFFE3F2FD),
+                                kNavy,
+                                () => _showCampusGuide(context),
+                              ),
+                              _quickActionTap(
+                                Icons.favorite_outline,
+                                'Wellbeing',
+                                const Color(0xFFFCE4EC),
+                                const Color(0xFFC2185B),
+                                () => _showWellbeing(context),
+                              ),
+                            ],
+                          ),
 
-                  const SizedBox(height: 28),
+                          const SizedBox(height: 28),
 
-                  // Upcoming Events
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      _sectionTitle('Upcoming Events'),
-                      Text(
-                        'See all',
-                        style: TextStyle(
-                          color: kNavy.withOpacity(0.6),
-                          fontSize: 13,
-                          fontWeight: FontWeight.w500,
-                        ),
+                          // Announcements
+                          if (announcements.isNotEmpty) ...[
+                            _sectionTitle('Announcements'),
+                            const SizedBox(height: 14),
+                            ...announcements.map(
+                              (a) => Container(
+                                margin: const EdgeInsets.only(bottom: 10),
+                                padding: const EdgeInsets.all(14),
+                                decoration: BoxDecoration(
+                                  color: kNavy.withOpacity(0.05),
+                                  borderRadius: BorderRadius.circular(14),
+                                  border: Border.all(
+                                    color: kNavy.withOpacity(0.15),
+                                  ),
+                                ),
+                                child: Row(
+                                  children: [
+                                    Container(
+                                      padding: const EdgeInsets.all(8),
+                                      decoration: BoxDecoration(
+                                        color: kNavy,
+                                        borderRadius: BorderRadius.circular(8),
+                                      ),
+                                      child: const Icon(
+                                        Icons.campaign,
+                                        color: Colors.white,
+                                        size: 18,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            a['title'] ?? '',
+                                            style: const TextStyle(
+                                              fontWeight: FontWeight.bold,
+                                              fontSize: 14,
+                                              color: kNavy,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 3),
+                                          Text(
+                                            a['body'] ?? '',
+                                            style: const TextStyle(
+                                              color: Colors.grey,
+                                              fontSize: 12,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                          ],
+
+                          // Upcoming Events
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              _sectionTitle('Upcoming Events'),
+                              Text(
+                                'See all',
+                                style: TextStyle(
+                                  color: kNavy.withOpacity(0.6),
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 14),
+                          events.isEmpty
+                              ? Container(
+                                  height: 100,
+                                  padding: const EdgeInsets.all(16),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    borderRadius: BorderRadius.circular(14),
+                                    border: Border.all(
+                                      color: const Color(0xFFE8EAF0),
+                                    ),
+                                  ),
+                                  child: const Center(
+                                    child: Text(
+                                      'No upcoming events',
+                                      style: TextStyle(
+                                        color: Colors.grey,
+                                        fontSize: 14,
+                                      ),
+                                    ),
+                                  ),
+                                )
+                              : SizedBox(
+                                  height: 160,
+                                  child: ListView.builder(
+                                    scrollDirection: Axis.horizontal,
+                                    itemCount: events.length,
+                                    itemBuilder: (context, index) {
+                                      final event = events[index];
+                                      final color = _hexToColor(
+                                        event['colorHex'] ?? '#1B2A6B',
+                                      );
+                                      return _eventCard(
+                                        event['title'] ?? '',
+                                        event['date'] ?? '',
+                                        event['location'] ?? '',
+                                        Icons.event,
+                                        color,
+                                      );
+                                    },
+                                  ),
+                                ),
+
+                          const SizedBox(height: 28),
+
+                          // Mess
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              _sectionTitle('Today\'s Mess'),
+                              GestureDetector(
+                                onTap: () => Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (context) =>
+                                        const MessFinderScreen(),
+                                  ),
+                                ),
+                                child: Text(
+                                  'Find Mess',
+                                  style: TextStyle(
+                                    color: kNavy.withOpacity(0.6),
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 14),
+                          messMenu == null
+                              ? Container(
+                                  padding: const EdgeInsets.all(16),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    borderRadius: BorderRadius.circular(14),
+                                    border: Border.all(
+                                      color: const Color(0xFFE8EAF0),
+                                    ),
+                                  ),
+                                  child: const Center(
+                                    child: Text(
+                                      'Menu not updated yet',
+                                      style: TextStyle(
+                                        color: Colors.grey,
+                                        fontSize: 14,
+                                      ),
+                                    ),
+                                  ),
+                                )
+                              : Column(
+                                  children: [
+                                    _messCard(
+                                      'Lunch',
+                                      messMenu!['lunch'] ?? '',
+                                      (messMenu!['lunchRating'] as num)
+                                          .toDouble(),
+                                    ),
+                                    const SizedBox(height: 10),
+                                    _messCard(
+                                      'Dinner',
+                                      messMenu!['dinner'] ?? '',
+                                      (messMenu!['dinnerRating'] as num)
+                                          .toDouble(),
+                                    ),
+                                  ],
+                                ),
+
+                          const SizedBox(height: 28),
+
+                          // Popular Communities
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              _sectionTitle('Popular Communities'),
+                              Text(
+                                'See all',
+                                style: TextStyle(
+                                  color: kNavy.withOpacity(0.6),
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 14),
+                          _communityCard(
+                            Icons.location_city,
+                            'Thane People',
+                            '234 members',
+                          ),
+                          const SizedBox(height: 10),
+                          _communityCard(
+                            Icons.sports_soccer,
+                            'Football Lovers',
+                            '189 members',
+                          ),
+                          const SizedBox(height: 10),
+                          _communityCard(
+                            Icons.code,
+                            'Coders Club',
+                            '312 members',
+                          ),
+
+                          const SizedBox(height: 20),
+                        ],
                       ),
-                    ],
-                  ),
-                  const SizedBox(height: 14),
-                  SizedBox(
-                    height: 160,
-                    child: ListView(
-                      scrollDirection: Axis.horizontal,
-                      children: [
-                        _eventCard(
-                          'Tech Fest 2026',
-                          'March 28',
-                          'Main Auditorium',
-                          Icons.laptop_mac,
-                          kNavy,
-                        ),
-                        _eventCard(
-                          'Cultural Night',
-                          'April 2',
-                          'College Ground',
-                          Icons.celebration,
-                          const Color(0xFFC2185B),
-                        ),
-                        _eventCard(
-                          'Hackathon',
-                          'April 10',
-                          'Lab Block',
-                          Icons.code,
-                          const Color(0xFF2E7D32),
-                        ),
-                      ],
                     ),
                   ),
+          ),
 
-                  const SizedBox(height: 28),
-
-                  // Mess Review
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      _sectionTitle('Today\'s Mess'),
-                      Text(
-                        'Add Review',
-                        style: TextStyle(
-                          color: kNavy.withOpacity(0.6),
-                          fontSize: 13,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 14),
-                  _messCard('Lunch', 'Dal Tadka, Rice, Roti, Sabzi', 4.2),
-                  const SizedBox(height: 10),
-                  _messCard('Dinner', 'Rajma Chawal, Salad, Curd', 4.5),
-
-                  const SizedBox(height: 28),
-
-                  // Communities
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      _sectionTitle('Popular Communities'),
-                      Text(
-                        'See all',
-                        style: TextStyle(
-                          color: kNavy.withOpacity(0.6),
-                          fontSize: 13,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 14),
-                  _communityCard(
-                    Icons.location_city,
-                    'Thane People',
-                    '234 members',
-                  ),
-                  const SizedBox(height: 10),
-                  _communityCard(
-                    Icons.sports_soccer,
-                    'Football Lovers',
-                    '189 members',
-                  ),
-                  const SizedBox(height: 10),
-                  _communityCard(Icons.code, 'Coders Club', '312 members'),
-
-                  const SizedBox(height: 20),
-                ],
-              ),
-            ),
-          ],
-        ),
+          // ── End Body ──
+        ],
       ),
     );
   }
 
+  // ── Search Results ──
+  Widget _buildSearchResults() {
+    final matchingEvents = events.where((e) {
+      final title = (e['title'] ?? '').toLowerCase();
+      final location = (e['location'] ?? '').toLowerCase();
+      return title.contains(homeSearchQuery) ||
+          location.contains(homeSearchQuery);
+    }).toList();
+
+    final matchingAnnouncements = announcements.where((a) {
+      final title = (a['title'] ?? '').toLowerCase();
+      final body = (a['body'] ?? '').toLowerCase();
+      return title.contains(homeSearchQuery) || body.contains(homeSearchQuery);
+    }).toList();
+
+    final communityNames = [
+      'Thane People',
+      'Football Lovers',
+      'Coders Club',
+      'First Year Engineers',
+      'Hostel Block A',
+      'Music Lovers',
+      'MIT AOE Alumni Network',
+      'Placement Prep',
+    ];
+    final matchingCommunities = communityNames
+        .where((c) => c.toLowerCase().contains(homeSearchQuery))
+        .toList();
+
+    final hasResults =
+        matchingEvents.isNotEmpty ||
+        matchingAnnouncements.isNotEmpty ||
+        matchingCommunities.isNotEmpty;
+
+    if (!hasResults) {
+      return Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.search_off, size: 60, color: Colors.grey.shade300),
+            const SizedBox(height: 12),
+            Text(
+              'No results for "$homeSearchQuery"',
+              style: const TextStyle(fontSize: 15, color: Colors.grey),
+            ),
+            const SizedBox(height: 6),
+            const Text(
+              'Try searching for events, communities...',
+              style: TextStyle(fontSize: 13, color: Colors.grey),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (matchingEvents.isNotEmpty) ...[
+            _sectionTitle('Events'),
+            const SizedBox(height: 12),
+            ...matchingEvents.map((e) {
+              final color = _hexToColor(e['colorHex'] ?? '#1B2A6B');
+              return Container(
+                margin: const EdgeInsets.only(bottom: 10),
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: const Color(0xFFE8EAF0)),
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: color,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: const Icon(
+                        Icons.event,
+                        color: Colors.white,
+                        size: 20,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            e['title'] ?? '',
+                            style: const TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 14,
+                            ),
+                          ),
+                          Text(
+                            '${e['date']} • ${e['location']}',
+                            style: const TextStyle(
+                              color: Colors.grey,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            }).toList(),
+            const SizedBox(height: 20),
+          ],
+
+          if (matchingAnnouncements.isNotEmpty) ...[
+            _sectionTitle('Announcements'),
+            const SizedBox(height: 12),
+            ...matchingAnnouncements
+                .map(
+                  (a) => Container(
+                    margin: const EdgeInsets.only(bottom: 10),
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: const Color(0xFFE8EAF0)),
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            color: kNavy.withOpacity(0.08),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: const Icon(
+                            Icons.campaign,
+                            color: kNavy,
+                            size: 20,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                a['title'] ?? '',
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 14,
+                                ),
+                              ),
+                              Text(
+                                a['body'] ?? '',
+                                style: const TextStyle(
+                                  color: Colors.grey,
+                                  fontSize: 12,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                )
+                .toList(),
+            const SizedBox(height: 20),
+          ],
+
+          if (matchingCommunities.isNotEmpty) ...[
+            _sectionTitle('Communities'),
+            const SizedBox(height: 12),
+            ...matchingCommunities
+                .map(
+                  (name) => Container(
+                    margin: const EdgeInsets.only(bottom: 10),
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: const Color(0xFFE8EAF0)),
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            color: kNavy.withOpacity(0.08),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: const Icon(
+                            Icons.groups,
+                            color: kNavy,
+                            size: 20,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Text(
+                          name,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 14,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                )
+                .toList(),
+          ],
+        ],
+      ),
+    );
+  }
+
+  // ── Helpers ──
   Widget _sectionTitle(String title) => Text(
     title,
     style: const TextStyle(
@@ -376,34 +834,39 @@ class _HomeFeedTabState extends State<HomeFeedTab> {
     ),
   );
 
-  Widget _quickAction(
+  Widget _quickActionTap(
     IconData icon,
     String label,
     Color bgColor,
     Color iconColor,
+    VoidCallback onTap,
   ) {
     return Expanded(
-      child: Container(
-        margin: const EdgeInsets.only(right: 10),
-        padding: const EdgeInsets.symmetric(vertical: 16),
-        decoration: BoxDecoration(
-          color: bgColor,
-          borderRadius: BorderRadius.circular(14),
-        ),
-        child: Column(
-          children: [
-            Icon(icon, color: iconColor, size: 24),
-            const SizedBox(height: 8),
-            Text(
-              label,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 11,
-                color: iconColor,
-                fontWeight: FontWeight.w600,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(14),
+        child: Container(
+          margin: const EdgeInsets.only(right: 10),
+          padding: const EdgeInsets.symmetric(vertical: 16),
+          decoration: BoxDecoration(
+            color: bgColor,
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: Column(
+            children: [
+              Icon(icon, color: iconColor, size: 24),
+              const SizedBox(height: 8),
+              Text(
+                label,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 11,
+                  color: iconColor,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -507,7 +970,7 @@ class _HomeFeedTabState extends State<HomeFeedTab> {
                 const Icon(Icons.star, color: kGold, size: 14),
                 const SizedBox(width: 4),
                 Text(
-                  rating.toString(),
+                  rating.toStringAsFixed(1),
                   style: const TextStyle(
                     fontWeight: FontWeight.bold,
                     color: kGold,
@@ -581,6 +1044,240 @@ class _HomeFeedTabState extends State<HomeFeedTab> {
       ),
     );
   }
+
+  // ── Campus Guide ──
+  void _showCampusGuide(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.white,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (context) => Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Center(
+              child: Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: Colors.grey.shade200,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+            const SizedBox(height: 20),
+            const Text(
+              'Campus Guide',
+              style: TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
+                color: kNavy,
+              ),
+            ),
+            const SizedBox(height: 16),
+            _guideItem(
+              Icons.train_outlined,
+              'Railway Station',
+              'Alandi Road → 15 min auto',
+            ),
+            _guideItem(
+              Icons.directions_bus_outlined,
+              'Bus Stop',
+              'Gate 2 → PMPML Bus 156, 201',
+            ),
+            _guideItem(
+              Icons.local_hospital_outlined,
+              'Hospital',
+              'Alandi Hospital → 800m',
+            ),
+            _guideItem(
+              Icons.atm_outlined,
+              'ATM',
+              'SBI ATM inside campus, HDFC 200m',
+            ),
+            _guideItem(
+              Icons.print_outlined,
+              'Xerox & Print',
+              'Shop near Gate 1 → ₹1/page',
+            ),
+            _guideItem(
+              Icons.sports_outlined,
+              'Sports Ground',
+              'Behind Block C → open 6-8AM',
+            ),
+            _guideItem(
+              Icons.library_books_outlined,
+              'Library',
+              'Main Building 2nd Floor → 9AM-6PM',
+            ),
+            const SizedBox(height: 20),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _guideItem(IconData icon, String title, String detail) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: kNavy.withOpacity(0.08),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Icon(icon, color: kNavy, size: 18),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w600,
+                    fontSize: 14,
+                    color: Color(0xFF1A1A2E),
+                  ),
+                ),
+                Text(
+                  detail,
+                  style: const TextStyle(color: Colors.grey, fontSize: 12),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ── Wellbeing ──
+  void _showWellbeing(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.white,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (context) => Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Center(
+              child: Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: Colors.grey.shade200,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+            const SizedBox(height: 20),
+            const Text(
+              'Wellbeing & Support',
+              style: TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
+                color: Color(0xFF1A1A2E),
+              ),
+            ),
+            const SizedBox(height: 6),
+            const Text(
+              'You\'re not alone. We\'re here for you. 💙',
+              style: TextStyle(color: Colors.grey, fontSize: 13),
+            ),
+            const SizedBox(height: 20),
+            GestureDetector(
+              onTap: () {
+                Navigator.pop(context);
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const PeerSupportScreen(),
+                  ),
+                );
+              },
+              child: _wellbeingCard(
+                '💬 Peer Support Chat',
+                'Talk anonymously with a fellow student',
+                const Color(0xFF6A1B9A),
+              ),
+            ),
+            _wellbeingCard(
+              '🧘 Stress Relief Tips',
+              'Quick techniques to calm your mind',
+              kNavy,
+            ),
+            _wellbeingCard(
+              '📞 iCall Helpline',
+              '9152987821 — Free counseling for students',
+              const Color(0xFF2E7D32),
+            ),
+            _wellbeingCard(
+              '👨‍🏫 Talk to a Senior',
+              'Find a mentor in Communities tab',
+              kGold,
+            ),
+            const SizedBox(height: 20),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _wellbeingCard(String title, String subtitle, Color color) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: color.withOpacity(0.07),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: color.withOpacity(0.2)),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 14,
+                    color: color,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  subtitle,
+                  style: const TextStyle(color: Colors.grey, fontSize: 12),
+                ),
+              ],
+            ),
+          ),
+          Icon(
+            Icons.arrow_forward_ios,
+            size: 14,
+            color: color.withOpacity(0.5),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 // ─────────────────────────────────────────
@@ -599,6 +1296,19 @@ class _FindPeopleTabState extends State<FindPeopleTab> {
   List<Map<String, dynamic>> students = [];
   bool isLoading = true;
   Map<String, dynamic>? currentUser;
+  String searchQuery = '';
+
+  List<Map<String, dynamic>> get filteredStudents {
+    if (searchQuery.isEmpty) return students;
+    return students.where((student) {
+      final name = (student['name'] ?? '').toLowerCase();
+      final hometown = (student['hometown'] ?? '').toLowerCase();
+      final course = (student['course'] ?? '').toLowerCase();
+      return name.contains(searchQuery) ||
+          hometown.contains(searchQuery) ||
+          course.contains(searchQuery);
+    }).toList();
+  }
 
   @override
   void initState() {
@@ -672,6 +1382,39 @@ class _FindPeopleTabState extends State<FindPeopleTab> {
                   style: TextStyle(color: Colors.white60, fontSize: 13),
                 ),
                 const SizedBox(height: 16),
+
+                // Search bar
+                TextField(
+                  onChanged: (value) {
+                    setState(() => searchQuery = value.toLowerCase());
+                  },
+                  decoration: InputDecoration(
+                    hintText: 'Search by name, hometown...',
+                    hintStyle: const TextStyle(
+                      color: Colors.white54,
+                      fontSize: 14,
+                    ),
+                    prefixIcon: const Icon(
+                      Icons.search,
+                      color: Colors.white54,
+                      size: 20,
+                    ),
+                    filled: true,
+                    fillColor: Colors.white.withOpacity(0.15),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide.none,
+                    ),
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 12,
+                    ),
+                  ),
+                  style: const TextStyle(color: Colors.white),
+                ),
+
+                const SizedBox(height: 16),
+
                 // Filter chips
                 Row(
                   children: filters.map((filter) {
@@ -713,13 +1456,13 @@ class _FindPeopleTabState extends State<FindPeopleTab> {
           Expanded(
             child: isLoading
                 ? const Center(child: CircularProgressIndicator(color: kNavy))
-                : students.isEmpty
+                : filteredStudents.isEmpty
                 ? Center(
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Icon(
-                          Icons.people_outline,
+                          Icons.search_off,
                           size: 60,
                           color: Colors.grey.shade300,
                         ),
@@ -733,21 +1476,18 @@ class _FindPeopleTabState extends State<FindPeopleTab> {
                           ),
                         ),
                         const SizedBox(height: 6),
-                        Text(
-                          'Be the first from your ${selectedFilter.toLowerCase()}!',
-                          style: const TextStyle(
-                            color: Colors.grey,
-                            fontSize: 13,
-                          ),
+                        const Text(
+                          'Try a different name or filter',
+                          style: TextStyle(color: Colors.grey, fontSize: 13),
                         ),
                       ],
                     ),
                   )
                 : ListView.builder(
                     padding: const EdgeInsets.all(20),
-                    itemCount: students.length,
+                    itemCount: filteredStudents.length,
                     itemBuilder: (context, index) =>
-                        _studentCard(students[index]),
+                        _studentCard(filteredStudents[index]),
                   ),
           ),
         ],
@@ -763,102 +1503,115 @@ class _FindPeopleTabState extends State<FindPeopleTab> {
     final interests = List<String>.from(student['interests'] ?? []);
     final initial = name.isNotEmpty ? name[0].toUpperCase() : 'S';
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: 14),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: kWhite,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE8EAF0)),
-      ),
-      child: Row(
-        children: [
-          CircleAvatar(
-            radius: 26,
-            backgroundColor: kNavy,
-            child: Text(
-              initial,
-              style: const TextStyle(
-                color: kWhite,
-                fontWeight: FontWeight.bold,
-                fontSize: 18,
+    return GestureDetector(
+      onTap: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => StudentProfileScreen(student: student),
+          ),
+        );
+      },
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 14),
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: kWhite,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: const Color(0xFFE8EAF0)),
+        ),
+        child: Row(
+          children: [
+            CircleAvatar(
+              radius: 26,
+              backgroundColor: kNavy,
+              child: Text(
+                initial,
+                style: const TextStyle(
+                  color: kWhite,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 18,
+                ),
               ),
             ),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  name,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 15,
-                    color: Color(0xFF1A1A2E),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    name,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 15,
+                      color: Color(0xFF1A1A2E),
+                    ),
                   ),
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  '$hometown • $course • $year',
-                  style: const TextStyle(color: Colors.grey, fontSize: 12),
-                ),
-                const SizedBox(height: 6),
-                if (interests.isNotEmpty)
-                  Wrap(
-                    spacing: 6,
-                    children: interests
-                        .take(3)
-                        .map(
-                          (i) => Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 3,
-                            ),
-                            decoration: BoxDecoration(
-                              color: kNavy.withOpacity(0.08),
-                              borderRadius: BorderRadius.circular(6),
-                            ),
-                            child: Text(
-                              i,
-                              style: const TextStyle(
-                                fontSize: 11,
-                                color: kNavy,
+                  const SizedBox(height: 3),
+                  Text(
+                    '$hometown • $course • $year',
+                    style: const TextStyle(color: Colors.grey, fontSize: 12),
+                  ),
+                  const SizedBox(height: 6),
+                  if (interests.isNotEmpty)
+                    Wrap(
+                      spacing: 6,
+                      children: interests
+                          .take(3)
+                          .map(
+                            (i) => Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 3,
+                              ),
+                              decoration: BoxDecoration(
+                                color: kNavy.withOpacity(0.08),
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: Text(
+                                i,
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  color: kNavy,
+                                ),
                               ),
                             ),
-                          ),
-                        )
-                        .toList(),
-                  ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 10),
-          ElevatedButton(
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => ChatScreen(
-                    otherUid: student['uid'],
-                    otherName: student['name'] ?? 'Student',
-                  ),
-                ),
-              );
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: kNavy,
-              foregroundColor: kWhite,
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(8),
+                          )
+                          .toList(),
+                    ),
+                ],
               ),
-              textStyle: const TextStyle(fontSize: 12),
-              elevation: 0,
             ),
-            child: const Text('Chat'),
-          ),
-        ],
+            const SizedBox(width: 10),
+            ElevatedButton(
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => ChatScreen(
+                      otherUid: student['uid'],
+                      otherName: student['name'] ?? 'Student',
+                    ),
+                  ),
+                );
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: kNavy,
+                foregroundColor: kWhite,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 8,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                textStyle: const TextStyle(fontSize: 12),
+                elevation: 0,
+              ),
+              child: const Text('Chat'),
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -2,6 +2,10 @@ import 'package:flutter/material.dart';
 import '../services/auth_service.dart';
 import 'home_screen.dart';
 import 'signup_screen.dart';
+import 'forgot_password_screen.dart';
+
+const kNavy = Color(0xFF1B2A6B);
+const kBg = Color(0xFFF5F6FA);
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -55,7 +59,7 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F6FA),
+      backgroundColor: kBg,
       body: Column(
         children: [
           // Navy header
@@ -63,7 +67,7 @@ class _LoginScreenState extends State<LoginScreen> {
             width: double.infinity,
             padding: const EdgeInsets.fromLTRB(28, 60, 28, 32),
             decoration: const BoxDecoration(
-              color: Color(0xFF1B2A6B),
+              color: kNavy,
               borderRadius: BorderRadius.only(
                 bottomLeft: Radius.circular(32),
                 bottomRight: Radius.circular(32),
@@ -106,12 +110,13 @@ class _LoginScreenState extends State<LoginScreen> {
                 children: [
                   const SizedBox(height: 8),
 
+                  // Email
                   const Text(
                     'Email',
                     style: TextStyle(
                       fontWeight: FontWeight.w600,
                       fontSize: 14,
-                      color: Color(0xFF1B2A6B),
+                      color: kNavy,
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -126,13 +131,39 @@ class _LoginScreenState extends State<LoginScreen> {
 
                   const SizedBox(height: 20),
 
-                  const Text(
-                    'Password',
-                    style: TextStyle(
-                      fontWeight: FontWeight.w600,
-                      fontSize: 14,
-                      color: Color(0xFF1B2A6B),
-                    ),
+                  // Password label row
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text(
+                        'Password',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w600,
+                          fontSize: 14,
+                          color: kNavy,
+                        ),
+                      ),
+                      // Forgot Password link
+                      GestureDetector(
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) =>
+                                  const ForgotPasswordScreen(),
+                            ),
+                          );
+                        },
+                        child: const Text(
+                          'Forgot Password?',
+                          style: TextStyle(
+                            color: kNavy,
+                            fontWeight: FontWeight.w500,
+                            fontSize: 13,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                   const SizedBox(height: 8),
                   TextField(
@@ -158,6 +189,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                   ),
 
+                  // Error message
                   if (errorMessage != null) ...[
                     const SizedBox(height: 12),
                     Container(
@@ -191,12 +223,13 @@ class _LoginScreenState extends State<LoginScreen> {
 
                   const SizedBox(height: 32),
 
+                  // Login button
                   SizedBox(
                     width: double.infinity,
                     child: ElevatedButton(
                       onPressed: isLoading ? null : _handleLogin,
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF1B2A6B),
+                        backgroundColor: kNavy,
                         foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(vertical: 16),
                         shape: RoundedRectangleBorder(
@@ -218,6 +251,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
                   const SizedBox(height: 20),
 
+                  // Signup redirect
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
@@ -235,7 +269,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         child: const Text(
                           'Sign up',
                           style: TextStyle(
-                            color: Color(0xFF1B2A6B),
+                            color: kNavy,
                             fontWeight: FontWeight.bold,
                           ),
                         ),
@@ -255,7 +289,7 @@ class _LoginScreenState extends State<LoginScreen> {
     return InputDecoration(
       hintText: hint,
       hintStyle: const TextStyle(color: Colors.grey, fontSize: 14),
-      prefixIcon: Icon(icon, color: const Color(0xFF1B2A6B), size: 20),
+      prefixIcon: Icon(icon, color: kNavy, size: 20),
       filled: true,
       fillColor: Colors.white,
       border: OutlineInputBorder(
@@ -268,7 +302,7 @@ class _LoginScreenState extends State<LoginScreen> {
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: Color(0xFF1B2A6B), width: 1.5),
+        borderSide: const BorderSide(color: kNavy, width: 1.5),
       ),
     );
   }
