@@ -25,6 +25,55 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   bool isLoading = false;
   String? errorMessage;
   String? successMessage;
+  String? selectedCity;
+
+  final List<String> cities = [
+    // ── Maharashtra ──
+    'Pune', 'Mumbai', 'Thane', 'Nashik', 'Nagpur',
+    'Aurangabad', 'Solapur', 'Kolhapur', 'Ahmednagar',
+    'Nanded', 'Satara', 'Sangli', 'Jalgaon', 'Akola',
+    'Latur', 'Dhule', 'Ratnagiri', 'Sindhudurg',
+    'Raigad', 'Palghar', 'Beed', 'Osmanabad',
+    'Wardha', 'Yavatmal', 'Buldhana', 'Washim',
+    'Hingoli', 'Parbhani', 'Chandrapur', 'Gadchiroli',
+    'Gondia', 'Bhandara', 'Amravati', 'Alibaug',
+    'Lonavala', 'Mahabaleshwar', 'Shirdi', 'Alandi',
+    // ── Gujarat ──
+    'Ahmedabad', 'Surat', 'Vadodara', 'Rajkot',
+    'Bhavnagar', 'Jamnagar', 'Gandhinagar', 'Silvassa',
+    // ── Delhi & NCR ──
+    'Delhi & NCR',
+    // ── Karnataka ──
+    'Karnataka',
+    // ── Telangana & Andhra Pradesh ──
+    'Telangana & Andhra Pradesh',
+    // ── Tamil Nadu ──
+    'Tamil Nadu',
+    // ── West Bengal ──
+    'West Bengal',
+    // ── Rajasthan ──
+    'Rajasthan',
+    // ── Uttar Pradesh ──
+    'Uttar Pradesh',
+    // ── Madhya Pradesh ──
+    'Madhya Pradesh',
+    // ── Bihar & Jharkhand ──
+    'Patna', 'Bihar',
+    // ── Punjab & Haryana ──
+    'Punjab', 'Haryana',
+    // ── Kerala ──
+    'Kerala',
+    // ── Odisha ──
+    'Odisha',
+    // ── Chhattisgarh & Uttarakhand ──
+    'Dehradun', 'Chhattisgarh',
+    // ── Goa ──
+    'Goa',
+    // ── Jammu & Kashmir ──
+    'Srinagar', 'Jammu', 'Kashmir',
+    // ── Other ──
+    'Other',
+  ];
 
   final List<String> years = [
     'First Year',
@@ -66,6 +115,17 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   @override
   void initState() {
     super.initState();
+    // In initState add:
+    selectedCity = cities.contains(widget.userData['hometown'])
+        ? widget.userData['hometown']
+        : 'Other';
+
+    // If Other, pre-fill the text controller
+    if (selectedCity == 'Other') {
+      _hometownController = TextEditingController(
+        text: widget.userData['hometown'] ?? '',
+      );
+    }
     // Pre-fill all fields with existing data
     _nameController = TextEditingController(
       text: widget.userData['name'] ?? '',
@@ -102,7 +162,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       name: _nameController.text.trim(),
       year: selectedYear ?? widget.userData['year'] ?? '',
       course: selectedCourse ?? widget.userData['course'] ?? '',
-      hometown: _hometownController.text.trim(),
+      hometown: selectedCity == 'Other'
+          ? _hometownController.text.trim()
+          : selectedCity!,
       type: selectedType ?? widget.userData['type'] ?? '',
       interests: selectedInterests,
     );

@@ -11,6 +11,7 @@ import 'student_profile_screen.dart';
 import 'mess_finder_screen.dart';
 import 'buy_sell_screen.dart';
 import 'peer_support_screen.dart';
+import 'stress_relief_screen.dart';
 
 // ─────────────────────────────────────────
 // THEME CONSTANTS
@@ -1216,10 +1217,21 @@ class _HomeFeedTabState extends State<HomeFeedTab> {
                 const Color(0xFF6A1B9A),
               ),
             ),
-            _wellbeingCard(
-              '🧘 Stress Relief Tips',
-              'Quick techniques to calm your mind',
-              kNavy,
+            GestureDetector(
+              onTap: () {
+                Navigator.pop(context);
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const StressReliefScreen(),
+                  ),
+                );
+              },
+              child: _wellbeingCard(
+                '🧘 Stress Relief Tips',
+                'Quick techniques to calm your mind',
+                kNavy,
+              ),
             ),
             _wellbeingCard(
               '📞 iCall Helpline',
@@ -1819,7 +1831,7 @@ class MessagesTab extends StatelessWidget {
 }
 
 // ─────────────────────────────────────────
-// TAB 4 — Communities
+// TAB 4 — Communities (Firestore powered)
 // ─────────────────────────────────────────
 class CommunitiesTab extends StatefulWidget {
   const CommunitiesTab({super.key});
@@ -1832,73 +1844,8 @@ class _CommunitiesTabState extends State<CommunitiesTab> {
   final FirestoreService _firestoreService = FirestoreService();
   List<String> joinedIds = [];
   bool isLoading = true;
-
-  final List<Map<String, dynamic>> communities = [
-    {
-      'id': 'thane_people',
-      'name': 'Thane People',
-      'description': 'All students from Thane city',
-      'members': 234,
-      'icon': Icons.location_city,
-      'color': kNavy,
-    },
-    {
-      'id': 'football_lovers',
-      'name': 'Football Lovers',
-      'description': 'Weekly matches & tournaments',
-      'members': 189,
-      'icon': Icons.sports_soccer,
-      'color': Color(0xFF2E7D32),
-    },
-    {
-      'id': 'coders_club',
-      'name': 'Coders Club',
-      'description': 'Hackathons, projects, internships',
-      'members': 312,
-      'icon': Icons.code,
-      'color': Color(0xFFC2185B),
-    },
-    {
-      'id': 'first_year_engineers',
-      'name': 'First Year Engineers',
-      'description': 'Survive first year together!',
-      'members': 445,
-      'icon': Icons.school,
-      'color': kGold,
-    },
-    {
-      'id': 'hostel_block_a',
-      'name': 'Hostel Block A',
-      'description': 'Residents of Block A hostel',
-      'members': 98,
-      'icon': Icons.home,
-      'color': kNavy,
-    },
-    {
-      'id': 'music_lovers',
-      'name': 'Music Lovers',
-      'description': 'Jam sessions & open mics',
-      'members': 156,
-      'icon': Icons.music_note,
-      'color': Color(0xFF6A1B9A),
-    },
-    {
-      'id': 'alumni_network',
-      'name': 'MIT AOE Alumni Network',
-      'description': 'Connect with seniors & alumni',
-      'members': 1200,
-      'icon': Icons.people,
-      'color': kNavy,
-    },
-    {
-      'id': 'placement_prep',
-      'name': 'Placement Prep',
-      'description': 'Interview tips, resume help',
-      'members': 560,
-      'icon': Icons.work_outline,
-      'color': Color(0xFF2E7D32),
-    },
-  ];
+  String selectedFilter = 'All';
+  final List<String> filters = ['All', 'Open', 'Hometown'];
 
   @override
   void initState() {
@@ -1919,7 +1866,6 @@ class _CommunitiesTabState extends State<CommunitiesTab> {
     final name = community['name'] as String;
     final isJoined = joinedIds.contains(id);
 
-    // Optimistic update — update UI immediately
     setState(() {
       if (isJoined) {
         joinedIds.remove(id);
@@ -1928,7 +1874,6 @@ class _CommunitiesTabState extends State<CommunitiesTab> {
       }
     });
 
-    // Save to Firestore
     if (isJoined) {
       await _firestoreService.leaveCommunity(id);
     } else {
@@ -1936,22 +1881,42 @@ class _CommunitiesTabState extends State<CommunitiesTab> {
     }
   }
 
+  IconData _getIcon(String name) {
+    switch (name) {
+      case 'code':
+        return Icons.code;
+      case 'sports_soccer':
+        return Icons.sports_soccer;
+      case 'music_note':
+        return Icons.music_note;
+      case 'school':
+        return Icons.school;
+      case 'people':
+        return Icons.people;
+      case 'work_outline':
+        return Icons.work_outline;
+      case 'home':
+        return Icons.home;
+      case 'camera_alt':
+        return Icons.camera_alt;
+      case 'fitness_center':
+        return Icons.fitness_center;
+      case 'book':
+        return Icons.book;
+      case 'location_city':
+        return Icons.location_city;
+      default:
+        return Icons.groups;
+    }
+  }
+
+  Color _hexToColor(String hex) {
+    hex = hex.replaceAll('#', '');
+    return Color(int.parse('FF$hex', radix: 16));
+  }
+
   @override
   Widget build(BuildContext context) {
-    if (isLoading) {
-      return const Scaffold(
-        backgroundColor: kBg,
-        body: Center(child: CircularProgressIndicator(color: kNavy)),
-      );
-    }
-
-    final joined = communities
-        .where((c) => joinedIds.contains(c['id']))
-        .toList();
-    final discover = communities
-        .where((c) => !joinedIds.contains(c['id']))
-        .toList();
-
     return SafeArea(
       child: Column(
         children: [
@@ -1978,97 +1943,191 @@ class _CommunitiesTabState extends State<CommunitiesTab> {
                   ),
                 ),
                 const SizedBox(height: 4),
-                Text(
-                  '${joinedIds.length} joined • ${communities.length} total',
-                  style: const TextStyle(color: Colors.white60, fontSize: 13),
+                const Text(
+                  'Find your tribe at MIT AOE',
+                  style: TextStyle(color: Colors.white60, fontSize: 13),
+                ),
+                const SizedBox(height: 16),
+
+                // Filter chips
+                Row(
+                  children: filters.map((filter) {
+                    final isSelected = selectedFilter == filter;
+                    return GestureDetector(
+                      onTap: () => setState(() => selectedFilter = filter),
+                      child: Container(
+                        margin: const EdgeInsets.only(right: 10),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 8,
+                        ),
+                        decoration: BoxDecoration(
+                          color: isSelected
+                              ? kWhite
+                              : Colors.white.withOpacity(0.15),
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Text(
+                          filter,
+                          style: TextStyle(
+                            color: isSelected ? kNavy : Colors.white70,
+                            fontWeight: FontWeight.w600,
+                            fontSize: 13,
+                          ),
+                        ),
+                      ),
+                    );
+                  }).toList(),
                 ),
               ],
             ),
           ),
 
+          // Communities list
           Expanded(
-            child: RefreshIndicator(
-              color: kNavy,
-              onRefresh: _loadJoinedCommunities,
-              child: SingleChildScrollView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.all(20),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // My Communities
-                    if (joined.isNotEmpty) ...[
-                      Row(
-                        children: [
-                          const Text(
-                            'My Communities',
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.bold,
-                              color: Color(0xFF1A1A2E),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 2,
-                            ),
-                            decoration: BoxDecoration(
-                              color: kNavy,
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            child: Text(
-                              '${joined.length}',
-                              style: const TextStyle(
-                                color: kWhite,
-                                fontSize: 12,
-                                fontWeight: FontWeight.bold,
+            child: isLoading
+                ? const Center(child: CircularProgressIndicator(color: kNavy))
+                : StreamBuilder<QuerySnapshot>(
+                    stream: _firestoreService.getAllCommunities(),
+                    builder: (context, snapshot) {
+                      if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
+                        return Center(
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(
+                                Icons.groups_outlined,
+                                size: 60,
+                                color: Colors.grey.shade300,
                               ),
-                            ),
+                              const SizedBox(height: 12),
+                              const Text(
+                                'No communities yet',
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.bold,
+                                  color: Color(0xFF1A1A2E),
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              const Text(
+                                'Admin can create communities',
+                                style: TextStyle(
+                                  color: Colors.grey,
+                                  fontSize: 13,
+                                ),
+                              ),
+                            ],
                           ),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-                      ...joined.map((c) => _communityCard(c, true)).toList(),
-                      const SizedBox(height: 24),
-                    ],
+                        );
+                      }
 
-                    // Discover
-                    const Text(
-                      'Discover',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                        color: Color(0xFF1A1A2E),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
+                      // Filter communities
+                      var docs = snapshot.data!.docs.where((doc) {
+                        final data = doc.data() as Map<String, dynamic>;
+                        if (selectedFilter == 'All') return true;
+                        if (selectedFilter == 'Open')
+                          return data['type'] == 'open';
+                        if (selectedFilter == 'Hometown')
+                          return data['type'] == 'hometown';
+                        return true;
+                      }).toList();
 
-                    if (discover.isEmpty)
-                      const Center(
-                        child: Padding(
-                          padding: EdgeInsets.all(20),
-                          child: Text(
-                            'You\'ve joined all communities! 🎉',
-                            style: TextStyle(color: Colors.grey, fontSize: 14),
+                      final joined = docs
+                          .where((doc) => joinedIds.contains(doc.id))
+                          .toList();
+                      final discover = docs
+                          .where((doc) => !joinedIds.contains(doc.id))
+                          .toList();
+
+                      return RefreshIndicator(
+                        color: kNavy,
+                        onRefresh: _loadJoinedCommunities,
+                        child: SingleChildScrollView(
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          padding: const EdgeInsets.all(20),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              // My Communities
+                              if (joined.isNotEmpty) ...[
+                                Row(
+                                  children: [
+                                    const Text(
+                                      'My Communities',
+                                      style: TextStyle(
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.bold,
+                                        color: Color(0xFF1A1A2E),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 8,
+                                        vertical: 2,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: kNavy,
+                                        borderRadius: BorderRadius.circular(10),
+                                      ),
+                                      child: Text(
+                                        '${joined.length}',
+                                        style: const TextStyle(
+                                          color: kWhite,
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 12),
+                                ...joined.map((doc) {
+                                  final data =
+                                      doc.data() as Map<String, dynamic>;
+                                  return _communityCard(doc.id, data, true);
+                                }).toList(),
+                                const SizedBox(height: 24),
+                              ],
+
+                              // Discover
+                              if (discover.isNotEmpty) ...[
+                                const Text(
+                                  'Discover',
+                                  style: TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.bold,
+                                    color: Color(0xFF1A1A2E),
+                                  ),
+                                ),
+                                const SizedBox(height: 12),
+                                ...discover.map((doc) {
+                                  final data =
+                                      doc.data() as Map<String, dynamic>;
+                                  return _communityCard(doc.id, data, false);
+                                }).toList(),
+                              ],
+                            ],
                           ),
                         ),
-                      )
-                    else
-                      ...discover.map((c) => _communityCard(c, false)).toList(),
-                  ],
-                ),
-              ),
-            ),
+                      );
+                    },
+                  ),
           ),
         ],
       ),
     );
   }
 
-  Widget _communityCard(Map<String, dynamic> community, bool isJoined) {
-    final color = community['color'] as Color;
+  Widget _communityCard(
+    String docId,
+    Map<String, dynamic> data,
+    bool isJoined,
+  ) {
+    final color = _hexToColor(data['colorHex'] ?? '#1B2A6B');
+    final icon = _getIcon(data['iconName'] ?? 'code');
+    final isHometown = data['type'] == 'hometown';
 
     return GestureDetector(
       onTap: isJoined
@@ -2077,9 +2136,9 @@ class _CommunitiesTabState extends State<CommunitiesTab> {
                 context,
                 MaterialPageRoute(
                   builder: (context) => CommunityChatScreen(
-                    communityId: community['id'],
-                    communityName: community['name'],
-                    communityIcon: community['icon'] as IconData,
+                    communityId: docId,
+                    communityName: data['name'] ?? '',
+                    communityIcon: icon,
                     communityColor: color,
                   ),
                 ),
@@ -2090,7 +2149,7 @@ class _CommunitiesTabState extends State<CommunitiesTab> {
         margin: const EdgeInsets.only(bottom: 12),
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: kWhite,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
             color: isJoined ? kNavy.withOpacity(0.3) : const Color(0xFFE8EAF0),
@@ -2105,11 +2164,7 @@ class _CommunitiesTabState extends State<CommunitiesTab> {
                 color: color.withOpacity(0.1),
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: Icon(
-                community['icon'] as IconData,
-                color: color,
-                size: 24,
-              ),
+              child: Icon(icon, color: color, size: 24),
             ),
             const SizedBox(width: 14),
             Expanded(
@@ -2118,50 +2173,52 @@ class _CommunitiesTabState extends State<CommunitiesTab> {
                 children: [
                   Row(
                     children: [
-                      Text(
-                        community['name'],
-                        style: const TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 14,
-                          color: Color(0xFF1A1A2E),
+                      Expanded(
+                        child: Text(
+                          data['name'] ?? '',
+                          style: const TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 14,
+                            color: Color(0xFF1A1A2E),
+                          ),
                         ),
                       ),
-                      if (isJoined) ...[
-                        const SizedBox(width: 6),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 6,
-                            vertical: 2,
-                          ),
-                          decoration: BoxDecoration(
-                            color: kNavy.withOpacity(0.1),
-                            borderRadius: BorderRadius.circular(4),
-                          ),
-                          child: const Text(
-                            'Joined',
-                            style: TextStyle(
-                              color: kNavy,
-                              fontSize: 10,
-                              fontWeight: FontWeight.w600,
-                            ),
+                      // Type badge
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: isHometown
+                              ? Colors.blue.shade50
+                              : Colors.green.shade50,
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                        child: Text(
+                          isHometown ? '🏠 Hometown' : '🌐 Open',
+                          style: TextStyle(
+                            fontSize: 10,
+                            color: isHometown
+                                ? Colors.blue.shade700
+                                : Colors.green.shade700,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
-                      ],
+                      ),
                     ],
                   ),
                   const SizedBox(height: 3),
                   Text(
-                    community['description'],
+                    data['description'] ?? '',
                     style: const TextStyle(color: Colors.grey, fontSize: 12),
                   ),
                   const SizedBox(height: 5),
                   StreamBuilder<int>(
-                    stream: _firestoreService.getCommunityMemberCount(
-                      community['id'],
-                    ),
+                    stream: _firestoreService.getCommunityMemberCount(docId),
                     builder: (context, snapshot) {
                       final count =
-                          snapshot.data ?? community['members'] as int;
+                          snapshot.data ?? (data['memberCount'] as int? ?? 0);
                       return Row(
                         children: [
                           Icon(
@@ -2201,30 +2258,54 @@ class _CommunitiesTabState extends State<CommunitiesTab> {
               ),
             ),
             const SizedBox(width: 10),
-            GestureDetector(
-              onTap: () => _toggleJoin(community),
-              child: Container(
+
+            // Join/Leave button
+            // Hometown communities can't be manually joined
+            if (!isHometown)
+              GestureDetector(
+                onTap: () => _toggleJoin({'id': docId, 'name': data['name']}),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 8,
+                  ),
+                  decoration: BoxDecoration(
+                    color: isJoined ? const Color(0xFFF5F6FA) : kNavy,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(
+                      color: isJoined ? const Color(0xFFE8EAF0) : kNavy,
+                    ),
+                  ),
+                  child: Text(
+                    isJoined ? 'Leave' : 'Join',
+                    style: TextStyle(
+                      color: isJoined ? Colors.grey : kWhite,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 13,
+                    ),
+                  ),
+                ),
+              )
+            else
+              // Hometown badge - can't manually join
+              Container(
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
+                  horizontal: 10,
                   vertical: 8,
                 ),
                 decoration: BoxDecoration(
-                  color: isJoined ? const Color(0xFFF5F6FA) : kNavy,
+                  color: isJoined ? Colors.blue.shade50 : Colors.grey.shade100,
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(
-                    color: isJoined ? const Color(0xFFE8EAF0) : kNavy,
-                  ),
                 ),
                 child: Text(
-                  isJoined ? 'Leave' : 'Join',
+                  isJoined ? 'Member' : 'Auto-join',
                   style: TextStyle(
-                    color: isJoined ? Colors.grey : Colors.white,
+                    color: isJoined ? Colors.blue.shade700 : Colors.grey,
                     fontWeight: FontWeight.w600,
-                    fontSize: 13,
+                    fontSize: 12,
                   ),
                 ),
               ),
-            ),
           ],
         ),
       ),

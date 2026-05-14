@@ -21,7 +21,7 @@ class _AdminScreenState extends State<AdminScreen>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 3, vsync: this);
+    _tabController = TabController(length: 4, vsync: this);
   }
 
   @override
@@ -112,6 +112,7 @@ class _AdminScreenState extends State<AdminScreen>
                     Tab(text: 'Events'),
                     Tab(text: 'Mess Menu'),
                     Tab(text: 'Announcements'),
+                    Tab(text: 'Communities'),
                   ],
                 ),
               ],
@@ -126,6 +127,7 @@ class _AdminScreenState extends State<AdminScreen>
                 _EventsTab(firestoreService: _firestoreService),
                 _MessTab(firestoreService: _firestoreService),
                 _AnnouncementsTab(firestoreService: _firestoreService),
+                _CommunitiesAdminTab(firestoreService: _firestoreService),
               ],
             ),
           ),
@@ -960,6 +962,589 @@ class _AnnouncementsTabState extends State<_AnnouncementsTab> {
             },
           );
         },
+      ),
+    );
+  }
+}
+
+// ─────────────────────────────────────────
+// Communities Admin Tab
+// ─────────────────────────────────────────
+class _CommunitiesAdminTab extends StatefulWidget {
+  final FirestoreService firestoreService;
+  const _CommunitiesAdminTab({required this.firestoreService});
+
+  @override
+  State<_CommunitiesAdminTab> createState() => _CommunitiesAdminTabState();
+}
+
+class _CommunitiesAdminTabState extends State<_CommunitiesAdminTab> {
+  final _nameController = TextEditingController();
+  final _descController = TextEditingController();
+  bool isSeeding = false;
+
+  // Initial communities to seed
+  final List<Map<String, dynamic>> initialCommunities = [
+    {
+      'id': 'Clubs',
+      'name': 'Clubs',
+      'description': 'Hackathons, projects, internships',
+      'type': 'open',
+      'iconName': 'code',
+      'colorHex': '#C2185B',
+    },
+    {
+      'id': 'football',
+      'name': 'Football?',
+      'description': 'Weekly matches & tournaments',
+      'type': 'open',
+      'iconName': 'sports_soccer',
+      'colorHex': '#2E7D32',
+    },
+    {
+      'id': 'firstyearengineers',
+      'name': 'First Year Engineers',
+      'description': 'Survive first year together!',
+      'type': 'open',
+      'iconName': 'school',
+      'colorHex': '#E8A020',
+    },
+    {
+      'id': 'music',
+      'name': 'Musicians',
+      'description': 'Jam sessions & open mics',
+      'type': 'open',
+      'iconName': 'music_note',
+      'colorHex': '#6A1B9A',
+    },
+    {
+      'id': 'alumni_network',
+      'name': 'MIT AOE Alumni Network',
+      'description': 'Connect with seniors & alumni',
+      'type': 'open',
+      'iconName': 'people',
+      'colorHex': '#1B2A6B',
+    },
+    {
+      'id': 'placement_prep',
+      'name': 'Placement Prep',
+      'description': 'Interview tips, resume help',
+      'type': 'open',
+      'iconName': 'work_outline',
+      'colorHex': '#2E7D32',
+    },
+    {
+      'id': 'hostel',
+      'name': 'Hostel',
+      'description': 'Residents of Block hostel',
+      'type': 'open',
+      'iconName': 'home',
+      'colorHex': '#1B2A6B',
+    },
+  ];
+
+  String selectedIcon = 'code';
+  String selectedColor = '#1B2A6B';
+  bool isLoading = false;
+
+  final List<Map<String, String>> iconOptions = [
+    {'name': 'code', 'label': 'Code'},
+    {'name': 'sports_soccer', 'label': 'Football'},
+    {'name': 'music_note', 'label': 'Music'},
+    {'name': 'school', 'label': 'School'},
+    {'name': 'people', 'label': 'People'},
+    {'name': 'work_outline', 'label': 'Work'},
+    {'name': 'home', 'label': 'Home'},
+    {'name': 'camera_alt', 'label': 'Photo'},
+    {'name': 'fitness_center', 'label': 'Fitness'},
+    {'name': 'book', 'label': 'Books'},
+  ];
+
+  final List<Map<String, String>> colorOptions = [
+    {'label': 'Navy', 'hex': '#1B2A6B'},
+    {'label': 'Red', 'hex': '#C2185B'},
+    {'label': 'Green', 'hex': '#2E7D32'},
+    {'label': 'Gold', 'hex': '#E8A020'},
+    {'label': 'Purple', 'hex': '#6A1B9A'},
+    {'label': 'Orange', 'hex': '#E65100'},
+  ];
+
+  Color _hexToColor(String hex) {
+    hex = hex.replaceAll('#', '');
+    return Color(int.parse('FF$hex', radix: 16));
+  }
+
+  IconData _getIcon(String name) {
+    switch (name) {
+      case 'code':
+        return Icons.code;
+      case 'sports_soccer':
+        return Icons.sports_soccer;
+      case 'music_note':
+        return Icons.music_note;
+      case 'school':
+        return Icons.school;
+      case 'people':
+        return Icons.people;
+      case 'work_outline':
+        return Icons.work_outline;
+      case 'home':
+        return Icons.home;
+      case 'camera_alt':
+        return Icons.camera_alt;
+      case 'fitness_center':
+        return Icons.fitness_center;
+      case 'book':
+        return Icons.book;
+      default:
+        return Icons.groups;
+    }
+  }
+
+  void _showAddCommunitySheet() {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (context) => StatefulBuilder(
+        builder: (context, setSheetState) => Padding(
+          padding: EdgeInsets.only(
+            left: 24,
+            right: 24,
+            top: 24,
+            bottom: MediaQuery.of(context).viewInsets.bottom + 24,
+          ),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Create Community',
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                    color: kNavy,
+                  ),
+                ),
+                const SizedBox(height: 20),
+
+                // Name
+                const Text(
+                  'Community Name',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w600,
+                    fontSize: 14,
+                    color: kNavy,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: _nameController,
+                  decoration: InputDecoration(
+                    hintText: 'e.g. Photography Club',
+                    filled: true,
+                    fillColor: kBg,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide.none,
+                    ),
+                  ),
+                ),
+
+                const SizedBox(height: 16),
+
+                // Description
+                const Text(
+                  'Description',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w600,
+                    fontSize: 14,
+                    color: kNavy,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: _descController,
+                  decoration: InputDecoration(
+                    hintText: 'What is this community about?',
+                    filled: true,
+                    fillColor: kBg,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide.none,
+                    ),
+                  ),
+                ),
+
+                const SizedBox(height: 16),
+
+                // Icon picker
+                const Text(
+                  'Icon',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w600,
+                    fontSize: 14,
+                    color: kNavy,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 10,
+                  children: iconOptions.map((opt) {
+                    final isSelected = selectedIcon == opt['name'];
+                    return GestureDetector(
+                      onTap: () =>
+                          setSheetState(() => selectedIcon = opt['name']!),
+                      child: Container(
+                        width: 52,
+                        height: 52,
+                        decoration: BoxDecoration(
+                          color: isSelected ? kNavy : const Color(0xFFF5F6FA),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: isSelected ? kNavy : const Color(0xFFE8EAF0),
+                          ),
+                        ),
+                        child: Icon(
+                          _getIcon(opt['name']!),
+                          color: isSelected ? Colors.white : kNavy,
+                          size: 24,
+                        ),
+                      ),
+                    );
+                  }).toList(),
+                ),
+
+                const SizedBox(height: 16),
+
+                // Color picker
+                const Text(
+                  'Color',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w600,
+                    fontSize: 14,
+                    color: kNavy,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: colorOptions.map((c) {
+                    final color = _hexToColor(c['hex']!);
+                    final isSelected = selectedColor == c['hex'];
+                    return GestureDetector(
+                      onTap: () =>
+                          setSheetState(() => selectedColor = c['hex']!),
+                      child: Container(
+                        margin: const EdgeInsets.only(right: 10),
+                        width: 36,
+                        height: 36,
+                        decoration: BoxDecoration(
+                          color: color,
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: isSelected
+                                ? Colors.black
+                                : Colors.transparent,
+                            width: 2,
+                          ),
+                        ),
+                        child: isSelected
+                            ? const Icon(
+                                Icons.check,
+                                color: Colors.white,
+                                size: 18,
+                              )
+                            : null,
+                      ),
+                    );
+                  }).toList(),
+                ),
+
+                const SizedBox(height: 24),
+
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton(
+                    onPressed: isLoading
+                        ? null
+                        : () async {
+                            if (_nameController.text.trim().isEmpty ||
+                                _descController.text.trim().isEmpty)
+                              return;
+
+                            setSheetState(() => isLoading = true);
+
+                            final name = _nameController.text.trim();
+                            final id = name
+                                .toLowerCase()
+                                .replaceAll(' ', '_')
+                                .replaceAll(RegExp(r'[^a-z0-9_]'), '');
+
+                            await widget.firestoreService.createCommunity(
+                              id: id,
+                              name: name,
+                              description: _descController.text.trim(),
+                              type: 'open',
+                              iconName: selectedIcon,
+                              colorHex: selectedColor,
+                            );
+
+                            setSheetState(() => isLoading = false);
+                            _nameController.clear();
+                            _descController.clear();
+                            Navigator.pop(context);
+
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('Community created!'),
+                                backgroundColor: Color(0xFF2E7D32),
+                              ),
+                            );
+                          },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: kNavy,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      elevation: 0,
+                    ),
+                    child: isLoading
+                        ? const CircularProgressIndicator(color: Colors.white)
+                        : const Text(
+                            'Create Community',
+                            style: TextStyle(fontWeight: FontWeight.bold),
+                          ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: kBg,
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: _showAddCommunitySheet,
+        backgroundColor: kNavy,
+        icon: const Icon(Icons.add, color: Colors.white),
+        label: const Text(
+          'Add Community',
+          style: TextStyle(color: Colors.white),
+        ),
+      ),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Seed button
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: kGold.withOpacity(0.1),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: kGold.withOpacity(0.3)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'First Time Setup',
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 14,
+                      color: kNavy,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  const Text(
+                    'Seed initial communities to Firestore',
+                    style: TextStyle(color: Colors.grey, fontSize: 12),
+                  ),
+                  const SizedBox(height: 12),
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton(
+                      onPressed: isSeeding
+                          ? null
+                          : () async {
+                              setState(() => isSeeding = true);
+                              for (final c in initialCommunities) {
+                                await widget.firestoreService.createCommunity(
+                                  id: c['id'],
+                                  name: c['name'],
+                                  description: c['description'],
+                                  type: c['type'],
+                                  iconName: c['iconName'],
+                                  colorHex: c['colorHex'],
+                                );
+                              }
+                              setState(() => isSeeding = false);
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text(
+                                    'Communities seeded successfully!',
+                                  ),
+                                  backgroundColor: Color(0xFF2E7D32),
+                                ),
+                              );
+                            },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: kGold,
+                        foregroundColor: Colors.white,
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                      ),
+                      child: isSeeding
+                          ? const CircularProgressIndicator(color: Colors.white)
+                          : const Text('Seed Communities'),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+            const SizedBox(height: 20),
+
+            // Communities list
+            const Text(
+              'All Communities',
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.bold,
+                color: Color(0xFF1A1A2E),
+              ),
+            ),
+            const SizedBox(height: 12),
+
+            StreamBuilder<QuerySnapshot>(
+              stream: widget.firestoreService.getAllCommunities(),
+              builder: (context, snapshot) {
+                if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
+                  return const Center(
+                    child: Padding(
+                      padding: EdgeInsets.all(20),
+                      child: Text(
+                        'No communities yet. Seed or create one!',
+                        style: TextStyle(color: Colors.grey),
+                      ),
+                    ),
+                  );
+                }
+
+                return Column(
+                  children: snapshot.data!.docs.map((doc) {
+                    final data = doc.data() as Map<String, dynamic>;
+                    final color = _hexToColor(data['colorHex'] ?? '#1B2A6B');
+                    final icon = _getIcon(data['iconName'] ?? 'code');
+                    final isHometown = data['type'] == 'hometown';
+
+                    return Container(
+                      margin: const EdgeInsets.only(bottom: 10),
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: const Color(0xFFE8EAF0)),
+                      ),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 44,
+                            height: 44,
+                            decoration: BoxDecoration(
+                              color: color.withOpacity(0.1),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Icon(icon, color: color, size: 22),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Text(
+                                      data['name'] ?? '',
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 14,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 6,
+                                        vertical: 2,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: isHometown
+                                            ? Colors.blue.shade50
+                                            : Colors.green.shade50,
+                                        borderRadius: BorderRadius.circular(4),
+                                      ),
+                                      child: Text(
+                                        isHometown ? 'Hometown' : 'Open',
+                                        style: TextStyle(
+                                          fontSize: 10,
+                                          color: isHometown
+                                              ? Colors.blue.shade700
+                                              : Colors.green.shade700,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                Text(
+                                  '${data['memberCount'] ?? 0} members',
+                                  style: const TextStyle(
+                                    color: Colors.grey,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          if (!isHometown)
+                            IconButton(
+                              icon: const Icon(
+                                Icons.delete_outline,
+                                color: Colors.red,
+                                size: 20,
+                              ),
+                              onPressed: () async {
+                                await FirebaseFirestore.instance
+                                    .collection('communities')
+                                    .doc(doc.id)
+                                    .delete();
+                              },
+                            ),
+                        ],
+                      ),
+                    );
+                  }).toList(),
+                );
+              },
+            ),
+          ],
+        ),
       ),
     );
   }

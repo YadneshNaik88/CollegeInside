@@ -19,6 +19,55 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
   String? selectedType;
   bool isLoading = false;
   String? errorMessage;
+  String? selectedCity;
+
+  final List<String> cities = [
+    // ── Maharashtra ──
+    'Pune', 'Mumbai', 'Thane', 'Nashik', 'Nagpur',
+    'Aurangabad', 'Solapur', 'Kolhapur', 'Ahmednagar',
+    'Nanded', 'Satara', 'Sangli', 'Jalgaon', 'Akola',
+    'Latur', 'Dhule', 'Ratnagiri', 'Sindhudurg',
+    'Raigad', 'Palghar', 'Beed', 'Osmanabad',
+    'Wardha', 'Yavatmal', 'Buldhana', 'Washim',
+    'Hingoli', 'Parbhani', 'Chandrapur', 'Gadchiroli',
+    'Gondia', 'Bhandara', 'Amravati', 'Alibaug',
+    'Lonavala', 'Mahabaleshwar', 'Shirdi', 'Alandi',
+    // ── Gujarat ──
+    'Ahmedabad', 'Surat', 'Vadodara', 'Rajkot',
+    'Bhavnagar', 'Jamnagar', 'Gandhinagar', 'Silvassa',
+    // ── Delhi & NCR ──
+    'Delhi & NCR',
+    // ── Karnataka ──
+    'Karnataka',
+    // ── Telangana & Andhra Pradesh ──
+    'Telangana & Andhra Pradesh',
+    // ── Tamil Nadu ──
+    'Tamil Nadu',
+    // ── West Bengal ──
+    'West Bengal',
+    // ── Rajasthan ──
+    'Rajasthan',
+    // ── Uttar Pradesh ──
+    'Uttar Pradesh',
+    // ── Madhya Pradesh ──
+    'Madhya Pradesh',
+    // ── Bihar & Jharkhand ──
+    'Patna', 'Bihar',
+    // ── Punjab & Haryana ──
+    'Punjab', 'Haryana',
+    // ── Kerala ──
+    'Kerala',
+    // ── Odisha ──
+    'Odisha',
+    // ── Chhattisgarh & Uttarakhand ──
+    'Dehradun', 'Chhattisgarh',
+    // ── Goa ──
+    'Goa',
+    // ── Jammu & Kashmir ──
+    'Srinagar', 'Jammu', 'Kashmir',
+    // ── Other ──
+    'Other',
+  ];
 
   final List<String> years = [
     'First Year',
@@ -72,8 +121,12 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
       setState(() => errorMessage = 'Please select your course.');
       return;
     }
-    if (_hometownController.text.trim().isEmpty) {
-      setState(() => errorMessage = 'Please enter your hometown.');
+    if (selectedCity == null) {
+      setState(() => errorMessage = 'Please select your city.');
+      return;
+    }
+    if (selectedCity == 'Other' && _hometownController.text.trim().isEmpty) {
+      setState(() => errorMessage = 'Please enter your city name.');
       return;
     }
     if (selectedType == null) {
@@ -90,7 +143,9 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
       name: _nameController.text.trim(),
       year: selectedYear!,
       course: selectedCourse!,
-      hometown: _hometownController.text.trim(),
+      hometown: selectedCity == 'Other'
+          ? _hometownController.text.trim()
+          : selectedCity!,
       type: selectedType!,
       interests: selectedInterests,
     );
@@ -100,6 +155,12 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
     if (error != null) {
       setState(() => errorMessage = error);
     } else {
+      // Auto join hometown community
+      final hometown = selectedCity == 'Other'
+          ? _hometownController.text.trim()
+          : selectedCity!;
+      await _firestoreService.autoJoinHometownCommunity(hometown);
+
       Navigator.pushAndRemoveUntil(
         context,
         MaterialPageRoute(builder: (context) => HomeScreen()),
@@ -188,11 +249,52 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
 
                   _label('Hometown / City'),
                   const SizedBox(height: 8),
-                  _inputField(
-                    controller: _hometownController,
-                    hint: 'e.g. Thane, Pune, Nagpur',
-                    icon: Icons.location_city_outlined,
+                  DropdownButtonFormField<String>(
+                    value: selectedCity,
+                    hint: const Text(
+                      'Select your city',
+                      style: TextStyle(color: Colors.grey, fontSize: 14),
+                    ),
+                    isExpanded: true,
+                    decoration: InputDecoration(
+                      prefixIcon: const Icon(
+                        Icons.location_city_outlined,
+                        color: kNavy,
+                        size: 20,
+                      ),
+                      filled: true,
+                      fillColor: Colors.white,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: const BorderSide(color: Color(0xFFE8EAF0)),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: const BorderSide(color: Color(0xFFE8EAF0)),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: const BorderSide(color: kNavy, width: 1.5),
+                      ),
+                    ),
+                    items: cities
+                        .map(
+                          (city) =>
+                              DropdownMenuItem(value: city, child: Text(city)),
+                        )
+                        .toList(),
+                    onChanged: (val) => setState(() => selectedCity = val),
                   ),
+
+                  // Show text field only if Other is selected
+                  if (selectedCity == 'Other') ...[
+                    const SizedBox(height: 12),
+                    _inputField(
+                      controller: _hometownController,
+                      hint: 'Enter your city name',
+                      icon: Icons.edit_location_outlined,
+                    ),
+                  ],
 
                   const SizedBox(height: 20),
 

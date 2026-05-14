@@ -416,4 +416,76 @@ class FirestoreService {
         .orderBy('createdAt', descending: true)
         .snapshots();
   }
+
+  // Create a community
+  Future<void> createCommunity({
+    required String id,
+    required String name,
+    required String description,
+    required String type,
+    required String iconName,
+    required String colorHex,
+    String? hometown,
+  }) async {
+    await _db.collection('communities').doc(id).set({
+      'id': id,
+      'name': name,
+      'description': description,
+      'type': type, // 'open' or 'hometown'
+      'iconName': iconName,
+      'colorHex': colorHex,
+      'hometown': hometown ?? '',
+      'memberCount': 0,
+      'createdAt': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
+  }
+
+  // Get all communities stream
+  Stream<QuerySnapshot> getAllCommunities() {
+    return _db
+        .collection('communities')
+        .orderBy('createdAt', descending: false)
+        .snapshots();
+  }
+
+  // Auto create and join hometown community
+  Future<void> autoJoinHometownCommunity(String hometown) async {
+    try {
+      final uid = _auth.currentUser?.uid;
+      if (uid == null) return;
+      if (hometown.isEmpty || hometown == 'Other') return;
+
+      // Create community ID from hometown
+      final communityId =
+          'hometown_${hometown.toLowerCase().replaceAll(' ', '_')}';
+
+      // Create community if doesn't exist
+      final doc = await _db.collection('communities').doc(communityId).get();
+
+      if (!doc.exists) {
+        await createCommunity(
+          id: communityId,
+          name: '$hometown Students',
+          description: 'All MIT AOE students from $hometown',
+          type: 'hometown',
+          iconName: 'location_city',
+          colorHex: '#1B2A6B',
+          hometown: hometown,
+        );
+      }
+
+      // Auto join
+      await joinCommunity(communityId, '$hometown Students');
+    } catch (e) {
+      print('Error auto joining hometown: $e');
+    }
+  }
+
+  // Get communities by type
+  Stream<QuerySnapshot> getCommunitiesByType(String type) {
+    return _db
+        .collection('communities')
+        .where('type', isEqualTo: type)
+        .snapshots();
+  }
 }
