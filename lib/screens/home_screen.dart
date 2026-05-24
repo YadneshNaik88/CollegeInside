@@ -12,6 +12,7 @@ import 'mess_finder_screen.dart';
 import 'buy_sell_screen.dart';
 import 'peer_support_screen.dart';
 import 'stress_relief_screen.dart';
+import 'campus_guide_screen.dart';
 
 // ─────────────────────────────────────────
 // THEME CONSTANTS
@@ -353,12 +354,17 @@ class _HomeFeedTabState extends State<HomeFeedTab> {
                                 ),
                               ),
                               _quickActionTap(
-                                Icons.map_outlined,
-                                'Campus\nGuide',
-                                const Color(0xFFE3F2FD),
-                                kNavy,
-                                () => _showCampusGuide(context),
-                              ),
+  Icons.map_outlined,
+  'Campus\nGuide',
+  const Color(0xFFE3F2FD),
+  kNavy,
+  () => Navigator.push(
+    context,
+    MaterialPageRoute(
+        builder: (context) =>
+            const CampusGuideScreen()),
+  ),
+),
                               _quickActionTap(
                                 Icons.favorite_outline,
                                 'Wellbeing',

@@ -7,6 +7,34 @@ class FirestoreService {
   final FirebaseFirestore _db = FirebaseFirestore.instance;
   final FirebaseAuth _auth = FirebaseAuth.instance;
 
+Future<List<Map<String, dynamic>>> getCommunityMembers(
+    String communityId) async {
+  try {
+    final snapshot = await _db
+        .collection('community_members')
+        .where('communityId', isEqualTo: communityId)
+        .get();
+
+    List<Map<String, dynamic>> members = [];
+
+    for (final doc in snapshot.docs) {
+      final uid = doc.data()['uid'] as String;
+      final profile = await getUserProfile(uid);
+      if (profile != null) {
+        members.add({
+          ...profile,
+          'uid': uid,
+        });
+      }
+    }
+
+    return members;
+  } catch (e) {
+    print('Error getting members: $e');
+    return [];
+  }
+}
+
   // Save user profile to Firestore
   Future<String?> saveProfile({
     required String name,
@@ -488,4 +516,70 @@ class FirestoreService {
         .where('type', isEqualTo: type)
         .snapshots();
   }
+  // Get all faculty stream
+Stream<QuerySnapshot> getFaculty() {
+  return _db
+      .collection('faculty')
+      .snapshots();
 }
+
+// Add faculty
+Future<String?> addFaculty({
+  required String name,
+  required String department,
+  required String cabin,
+  required String building,
+  required String email,
+  required double lat,
+  required double lng,
+}) async {
+  try {
+    await _db.collection('faculty').add({
+      'name': name,
+      'department': department,
+      'cabin': cabin,
+      'building': building,
+      'email': email,
+      'lat': lat,
+      'lng': lng,
+      'createdAt': FieldValue.serverTimestamp(),
+    });
+    return null;
+  } catch (e) {
+    return e.toString();
+  }
+}
+
+// Update faculty
+Future<String?> updateFaculty({
+  required String docId,
+  required String name,
+  required String department,
+  required String cabin,
+  required String building,
+  required String email,
+  required double lat,
+  required double lng,
+}) async {
+  try {
+    await _db.collection('faculty').doc(docId).update({
+      'name': name,
+      'department': department,
+      'cabin': cabin,
+      'building': building,
+      'email': email,
+      'lat': lat,
+      'lng': lng,
+    });
+    return null;
+  } catch (e) {
+    return e.toString();
+  }
+}
+
+// Delete faculty
+Future<void> deleteFaculty(String docId) async {
+  await _db.collection('faculty').doc(docId).delete();
+}
+}
+// Get all members of a community with their profile data

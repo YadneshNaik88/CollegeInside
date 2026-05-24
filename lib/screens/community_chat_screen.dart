@@ -465,75 +465,265 @@ class _CommunityChatScreenState extends State<CommunityChatScreen> {
   }
 
   void _showCommunityInfo(BuildContext context) {
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (context) => Padding(
-        padding: const EdgeInsets.all(28),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: widget.communityColor.withOpacity(0.1),
-                shape: BoxShape.circle,
-              ),
-              child: Icon(
-                widget.communityIcon,
-                color: widget.communityColor,
-                size: 32,
-              ),
-            ),
-            const SizedBox(height: 14),
-            Text(
-              widget.communityName,
-              style: const TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-                color: Color(0xFF1A1A2E),
-              ),
-            ),
-            const SizedBox(height: 8),
-            StreamBuilder<QuerySnapshot>(
-              stream: FirebaseFirestore.instance
-                  .collection('community_members')
-                  .where('communityId', isEqualTo: widget.communityId)
-                  .snapshots(),
-              builder: (context, snapshot) {
-                final count = snapshot.data?.docs.length ?? 0;
-                return Text(
-                  '$count members',
-                  style: const TextStyle(color: Colors.grey, fontSize: 14),
-                );
-              },
-            ),
-            const SizedBox(height: 24),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                onPressed: () => Navigator.pop(context),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: kNavy,
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
+  showModalBottomSheet(
+    context: context,
+    backgroundColor: Colors.white,
+    isScrollControlled: true,
+    shape: const RoundedRectangleBorder(
+      borderRadius:
+          BorderRadius.vertical(top: Radius.circular(24)),
+    ),
+    builder: (context) => DraggableScrollableSheet(
+      initialChildSize: 0.6,
+      maxChildSize: 0.92,
+      minChildSize: 0.4,
+      expand: false,
+      builder: (context, scrollController) =>
+          SingleChildScrollView(
+        controller: scrollController,
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Handle
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: Colors.grey.shade200,
+                    borderRadius: BorderRadius.circular(2),
                   ),
-                  elevation: 0,
                 ),
-                child: const Text('Close'),
               ),
-            ),
-            const SizedBox(height: 10),
-          ],
+              const SizedBox(height: 20),
+
+              // Community icon + name
+              Center(
+                child: Column(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(18),
+                      decoration: BoxDecoration(
+                        color: widget.communityColor
+                            .withOpacity(0.1),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(widget.communityIcon,
+                          color: widget.communityColor,
+                          size: 36),
+                    ),
+                    const SizedBox(height: 12),
+                    Text(widget.communityName,
+                        style: const TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.bold,
+                            color: Color(0xFF1A1A2E))),
+                    const SizedBox(height: 4),
+                    StreamBuilder<QuerySnapshot>(
+                      stream: FirebaseFirestore.instance
+                          .collection('community_members')
+                          .where('communityId',
+                              isEqualTo: widget.communityId)
+                          .snapshots(),
+                      builder: (context, snapshot) {
+                        final count =
+                            snapshot.data?.docs.length ?? 0;
+                        return Text('$count members',
+                            style: const TextStyle(
+                                color: Colors.grey,
+                                fontSize: 14));
+                      },
+                    ),
+                  ],
+                ),
+              ),
+
+              const SizedBox(height: 24),
+
+              // Members section
+              const Text('Members',
+                  style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                      color: Color(0xFF1A1A2E))),
+              const SizedBox(height: 12),
+
+              // Load members
+              FutureBuilder<List<Map<String, dynamic>>>(
+                future: FirestoreService()
+                    .getCommunityMembers(widget.communityId),
+                builder: (context, snapshot) {
+                  if (snapshot.connectionState ==
+                      ConnectionState.waiting) {
+                    return const Center(
+                      child: Padding(
+                        padding: EdgeInsets.all(20),
+                        child: CircularProgressIndicator(
+                            color: kNavy),
+                      ),
+                    );
+                  }
+
+                  if (!snapshot.hasData ||
+                      snapshot.data!.isEmpty) {
+                    return const Text('No members found',
+                        style: TextStyle(
+                            color: Colors.grey,
+                            fontSize: 13));
+                  }
+
+                  final members = snapshot.data!;
+
+                  return Column(
+                    children: members.map((member) {
+                      final name =
+                          member['name'] ?? 'Student';
+                      final course =
+                          member['course'] ?? '';
+                      final hometown =
+                          member['hometown'] ?? '';
+                      final initial = name.isNotEmpty
+                          ? name[0].toUpperCase()
+                          : 'S';
+                      final isMe =
+                          member['uid'] == myUid;
+
+                      return Container(
+                        margin:
+                            const EdgeInsets.only(bottom: 10),
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: isMe
+                              ? kNavy.withOpacity(0.04)
+                              : const Color(0xFFF5F6FA),
+                          borderRadius:
+                              BorderRadius.circular(12),
+                          border: Border.all(
+                            color: isMe
+                                ? kNavy.withOpacity(0.2)
+                                : const Color(0xFFE8EAF0),
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            // Avatar
+                            CircleAvatar(
+                              radius: 22,
+                              backgroundColor: isMe
+                                  ? kNavy
+                                  : widget.communityColor
+                                      .withOpacity(0.2),
+                              child: Text(initial,
+                                  style: TextStyle(
+                                      color: isMe
+                                          ? Colors.white
+                                          : widget
+                                              .communityColor,
+                                      fontWeight:
+                                          FontWeight.bold,
+                                      fontSize: 16)),
+                            ),
+                            const SizedBox(width: 12),
+
+                            // Info
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment:
+                                    CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      Text(name,
+                                          style: const TextStyle(
+                                              fontWeight:
+                                                  FontWeight
+                                                      .bold,
+                                              fontSize: 14,
+                                              color: Color(
+                                                  0xFF1A1A2E))),
+                                      if (isMe) ...[
+                                        const SizedBox(
+                                            width: 6),
+                                        Container(
+                                          padding: const EdgeInsets
+                                              .symmetric(
+                                              horizontal: 6,
+                                              vertical: 2),
+                                          decoration:
+                                              BoxDecoration(
+                                            color: kNavy,
+                                            borderRadius:
+                                                BorderRadius
+                                                    .circular(
+                                                        4),
+                                          ),
+                                          child: const Text(
+                                              'You',
+                                              style: TextStyle(
+                                                  color: Colors
+                                                      .white,
+                                                  fontSize:
+                                                      10,
+                                                  fontWeight:
+                                                      FontWeight
+                                                          .bold)),
+                                        ),
+                                      ],
+                                    ],
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    [
+                                      if (course.isNotEmpty)
+                                        course,
+                                      if (hometown.isNotEmpty)
+                                        hometown,
+                                    ].join(' • '),
+                                    style: const TextStyle(
+                                        color: Colors.grey,
+                                        fontSize: 12),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    }).toList(),
+                  );
+                },
+              ),
+
+              const SizedBox(height: 20),
+
+              // Close button
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: () => Navigator.pop(context),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: kNavy,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(
+                        vertical: 14),
+                    shape: RoundedRectangleBorder(
+                        borderRadius:
+                            BorderRadius.circular(12)),
+                    elevation: 0,
+                  ),
+                  child: const Text('Close'),
+                ),
+              ),
+              const SizedBox(height: 10),
+            ],
+          ),
         ),
       ),
-    );
-  }
+    ),
+  );
+}
 
   String _formatTime(DateTime dt) {
     final hour = dt.hour.toString().padLeft(2, '0');

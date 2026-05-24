@@ -21,7 +21,7 @@ class _AdminScreenState extends State<AdminScreen>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 4, vsync: this);
+    _tabController = TabController(length: 5, vsync: this);
   }
 
   @override
@@ -113,6 +113,7 @@ class _AdminScreenState extends State<AdminScreen>
                     Tab(text: 'Mess Menu'),
                     Tab(text: 'Announcements'),
                     Tab(text: 'Communities'),
+                    Tab(text: 'Faculty'),
                   ],
                 ),
               ],
@@ -122,14 +123,15 @@ class _AdminScreenState extends State<AdminScreen>
           // Tab content
           Expanded(
             child: TabBarView(
-              controller: _tabController,
-              children: [
-                _EventsTab(firestoreService: _firestoreService),
-                _MessTab(firestoreService: _firestoreService),
-                _AnnouncementsTab(firestoreService: _firestoreService),
-                _CommunitiesAdminTab(firestoreService: _firestoreService),
-              ],
-            ),
+  controller: _tabController,
+  children: [
+    _EventsTab(firestoreService: _firestoreService),
+    _MessTab(firestoreService: _firestoreService),
+    _AnnouncementsTab(firestoreService: _firestoreService),
+    _CommunitiesAdminTab(firestoreService: _firestoreService),
+    _FacultyAdminTab(firestoreService: _firestoreService),
+  ],
+),
           ),
         ],
       ),
@@ -1545,6 +1547,500 @@ class _CommunitiesAdminTabState extends State<_CommunitiesAdminTab> {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+// ─────────────────────────────────────────
+// Faculty Admin Tab
+// ─────────────────────────────────────────
+class _FacultyAdminTab extends StatefulWidget {
+  final FirestoreService firestoreService;
+  const _FacultyAdminTab({required this.firestoreService});
+
+  @override
+  State<_FacultyAdminTab> createState() =>
+      _FacultyAdminTabState();
+}
+
+class _FacultyAdminTabState extends State<_FacultyAdminTab> {
+  // Building options matching campus guide
+  final List<Map<String, dynamic>> buildings = [
+    {
+      'name': 'Design Building',
+      'lat': 18.674753748624838,
+      'lng': 73.89185499485143
+    },
+    {
+      'name': 'A Wing',
+      'lat': 18.67504837083603,
+      'lng': 73.89229676858695
+    },
+    {
+      'name': 'D Wing',
+      'lat': 18.675053658922412,
+      'lng': 73.89261573879207
+    },
+    {
+      'name': 'H Wing',
+      'lat': 18.675568868823728,
+      'lng': 73.89242834379418
+    },
+    {
+      'name': 'Workshop',
+      'lat': 18.676350038856153,
+      'lng': 73.8924210467135
+    },
+    {
+      'name': 'E Wing',
+      'lat': 18.675122845611778,
+      'lng': 73.89211458238022
+    },
+    {
+      'name': 'Canteen',
+      'lat': 18.67397706745301,
+      'lng': 73.89169004337231
+    },
+  ];
+
+  final List<String> departments = [
+    'Computer Engineering',
+    'Software Engineering',
+    'AI & ML',
+    'Data Science',
+    'Information Technology',
+    'Electronics & Telecom',
+    'Mechanical Engineering',
+    'Civil Engineering',
+    'Chemical Engineering',
+    'MBA',
+    'Physics',
+    'Mathematics',
+    'Other',
+  ];
+
+  void _showFacultySheet(BuildContext context,
+      {String? docId, Map<String, dynamic>? existing}) {
+    final nameController = TextEditingController(
+        text: existing?['name'] ?? '');
+    final cabinController = TextEditingController(
+        text: existing?['cabin'] ?? '');
+    final emailController = TextEditingController(
+        text: existing?['email'] ?? '');
+
+    String selectedDept = existing?['department'] ??
+        departments.first;
+    String selectedBuilding =
+        existing?['building'] ?? buildings.first['name'];
+    bool isLoading = false;
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius:
+            BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (context) => StatefulBuilder(
+        builder: (context, setSheetState) => Padding(
+          padding: EdgeInsets.only(
+            left: 24,
+            right: 24,
+            top: 24,
+            bottom:
+                MediaQuery.of(context).viewInsets.bottom +
+                    24,
+          ),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Handle
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: Colors.grey.shade200,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 20),
+
+                Text(
+                  docId != null
+                      ? 'Edit Faculty'
+                      : 'Add Faculty',
+                  style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                      color: kNavy),
+                ),
+                const SizedBox(height: 20),
+
+                // Name
+                _sheetLabel('Full Name'),
+                const SizedBox(height: 8),
+                _sheetField(nameController,
+                    'e.g. Dr. Rajesh Kumar'),
+
+                const SizedBox(height: 16),
+
+                // Department dropdown
+                _sheetLabel('Department'),
+                const SizedBox(height: 8),
+                DropdownButtonFormField<String>(
+                  value: selectedDept,
+                  decoration: InputDecoration(
+                    filled: true,
+                    fillColor: kBg,
+                    border: OutlineInputBorder(
+                      borderRadius:
+                          BorderRadius.circular(12),
+                      borderSide: BorderSide.none,
+                    ),
+                  ),
+                  items: departments
+                      .map((d) => DropdownMenuItem(
+                            value: d,
+                            child: Text(d,
+                                style: const TextStyle(
+                                    fontSize: 14)),
+                          ))
+                      .toList(),
+                  onChanged: (val) => setSheetState(
+                      () => selectedDept = val!),
+                ),
+
+                const SizedBox(height: 16),
+
+                // Cabin
+                _sheetLabel('Cabin / Room Number'),
+                const SizedBox(height: 8),
+                _sheetField(cabinController,
+                    'e.g. A Wing, Room 201'),
+
+                const SizedBox(height: 16),
+
+                // Building dropdown
+                _sheetLabel('Building'),
+                const SizedBox(height: 8),
+                DropdownButtonFormField<String>(
+                  value: selectedBuilding,
+                  decoration: InputDecoration(
+                    filled: true,
+                    fillColor: kBg,
+                    border: OutlineInputBorder(
+                      borderRadius:
+                          BorderRadius.circular(12),
+                      borderSide: BorderSide.none,
+                    ),
+                  ),
+                  items: buildings
+                      .map((b) => DropdownMenuItem(
+                            value: b['name'] as String,
+                            child: Text(
+                                b['name'] as String,
+                                style: const TextStyle(
+                                    fontSize: 14)),
+                          ))
+                      .toList(),
+                  onChanged: (val) => setSheetState(
+                      () => selectedBuilding = val!),
+                ),
+
+                const SizedBox(height: 16),
+
+                // Email
+                _sheetLabel('Email (optional)'),
+                const SizedBox(height: 8),
+                _sheetField(emailController,
+                    'e.g. rajesh@mitaoe.ac.in'),
+
+                const SizedBox(height: 24),
+
+                // Save button
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton(
+                    onPressed: isLoading
+                        ? null
+                        : () async {
+                            if (nameController.text
+                                    .trim()
+                                    .isEmpty ||
+                                cabinController.text
+                                    .trim()
+                                    .isEmpty) {
+                              return;
+                            }
+
+                            setSheetState(
+                                () => isLoading = true);
+
+                            // Get coordinates from
+                            // selected building
+                            final buildingData =
+                                buildings.firstWhere(
+                              (b) =>
+                                  b['name'] ==
+                                  selectedBuilding,
+                            );
+
+                            String? error;
+                            if (docId != null) {
+                              error = await widget
+                                  .firestoreService
+                                  .updateFaculty(
+                                docId: docId,
+                                name: nameController.text
+                                    .trim(),
+                                department: selectedDept,
+                                cabin: cabinController
+                                    .text
+                                    .trim(),
+                                building: selectedBuilding,
+                                email: emailController.text
+                                    .trim(),
+                                lat: buildingData['lat']
+                                    as double,
+                                lng: buildingData['lng']
+                                    as double,
+                              );
+                            } else {
+                              error = await widget
+                                  .firestoreService
+                                  .addFaculty(
+                                name: nameController.text
+                                    .trim(),
+                                department: selectedDept,
+                                cabin: cabinController
+                                    .text
+                                    .trim(),
+                                building: selectedBuilding,
+                                email: emailController.text
+                                    .trim(),
+                                lat: buildingData['lat']
+                                    as double,
+                                lng: buildingData['lng']
+                                    as double,
+                              );
+                            }
+
+                            setSheetState(
+                                () => isLoading = false);
+
+                            if (error == null) {
+                              Navigator.pop(context);
+                              ScaffoldMessenger.of(context)
+                                  .showSnackBar(
+                                SnackBar(
+                                  content: Text(docId !=
+                                          null
+                                      ? 'Faculty updated!'
+                                      : 'Faculty added!'),
+                                  backgroundColor:
+                                      const Color(
+                                          0xFF2E7D32),
+                                ),
+                              );
+                            }
+                          },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: kNavy,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(
+                          vertical: 14),
+                      shape: RoundedRectangleBorder(
+                          borderRadius:
+                              BorderRadius.circular(12)),
+                      elevation: 0,
+                    ),
+                    child: isLoading
+                        ? const CircularProgressIndicator(
+                            color: Colors.white)
+                        : Text(
+                            docId != null
+                                ? 'Update Faculty'
+                                : 'Add Faculty',
+                            style: const TextStyle(
+                                fontWeight:
+                                    FontWeight.bold)),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _sheetLabel(String text) => Text(text,
+      style: const TextStyle(
+          fontWeight: FontWeight.w600,
+          fontSize: 14,
+          color: kNavy));
+
+  Widget _sheetField(
+      TextEditingController controller, String hint) {
+    return TextField(
+      controller: controller,
+      decoration: InputDecoration(
+        hintText: hint,
+        hintStyle:
+            const TextStyle(color: Colors.grey, fontSize: 14),
+        filled: true,
+        fillColor: kBg,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide.none,
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: kBg,
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => _showFacultySheet(context),
+        backgroundColor: kNavy,
+        icon: const Icon(Icons.add, color: Colors.white),
+        label: const Text('Add Faculty',
+            style: TextStyle(color: Colors.white)),
+      ),
+      body: StreamBuilder<QuerySnapshot>(
+        stream: widget.firestoreService.getFaculty(),
+        builder: (context, snapshot) {
+          if (snapshot.connectionState ==
+              ConnectionState.waiting) {
+            return const Center(
+                child:
+                    CircularProgressIndicator(color: kNavy));
+          }
+
+          if (!snapshot.hasData ||
+              snapshot.data!.docs.isEmpty) {
+            return Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.people_outline,
+                      size: 60, color: Colors.grey.shade300),
+                  const SizedBox(height: 12),
+                  const Text('No faculty added yet',
+                      style: TextStyle(
+                          color: Colors.grey, fontSize: 15)),
+                  const SizedBox(height: 6),
+                  const Text(
+                      'Tap + to add faculty members',
+                      style: TextStyle(
+                          color: Colors.grey, fontSize: 13)),
+                ],
+              ),
+            );
+          }
+
+          return ListView.builder(
+            padding: const EdgeInsets.all(16),
+            itemCount: snapshot.data!.docs.length,
+            itemBuilder: (context, index) {
+              final doc = snapshot.data!.docs[index];
+              final data =
+                  doc.data() as Map<String, dynamic>;
+              final name = data['name'] ?? '';
+              final initial = name.isNotEmpty
+                  ? name[0].toUpperCase()
+                  : 'F';
+
+              return Container(
+                margin: const EdgeInsets.only(bottom: 12),
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                      color: const Color(0xFFE8EAF0)),
+                ),
+                child: Row(
+                  children: [
+                    CircleAvatar(
+                      radius: 22,
+                      backgroundColor: kNavy,
+                      child: Text(initial,
+                          style: const TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 16)),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment:
+                            CrossAxisAlignment.start,
+                        children: [
+                          Text(name,
+                              style: const TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 14,
+                                  color:
+                                      Color(0xFF1A1A2E))),
+                          Text(
+                              data['department'] ?? '',
+                              style: const TextStyle(
+                                  color: kNavy,
+                                  fontSize: 12,
+                                  fontWeight:
+                                      FontWeight.w500)),
+                          Text(data['cabin'] ?? '',
+                              style: const TextStyle(
+                                  color: Colors.grey,
+                                  fontSize: 12)),
+                        ],
+                      ),
+                    ),
+
+                    // Edit button
+                    IconButton(
+                      icon: const Icon(
+                          Icons.edit_outlined,
+                          color: kNavy,
+                          size: 20),
+                      onPressed: () => _showFacultySheet(
+                        context,
+                        docId: doc.id,
+                        existing: data,
+                      ),
+                    ),
+
+                    // Delete button
+                    IconButton(
+                      icon: const Icon(
+                          Icons.delete_outline,
+                          color: Colors.red,
+                          size: 20),
+                      onPressed: () async {
+                        await widget.firestoreService
+                            .deleteFaculty(doc.id);
+                        ScaffoldMessenger.of(context)
+                            .showSnackBar(
+                          const SnackBar(
+                              content:
+                                  Text('Faculty deleted')),
+                        );
+                      },
+                    ),
+                  ],
+                ),
+              );
+            },
+          );
+        },
       ),
     );
   }
