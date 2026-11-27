@@ -13,6 +13,7 @@ import 'buy_sell_screen.dart';
 import 'peer_support_screen.dart';
 import 'stress_relief_screen.dart';
 import 'campus_guide_screen.dart';
+import 'ai_assistant_screen.dart';
 
 // ─────────────────────────────────────────
 // THEME CONSTANTS
@@ -373,6 +374,53 @@ class _HomeFeedTabState extends State<HomeFeedTab> {
                                 () => _showWellbeing(context),
                               ),
                             ],
+                          ),
+
+                          const SizedBox(height: 16),
+
+                          // AI Assistant entry
+                          InkWell(
+                            onTap: () => Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => const AiAssistantScreen(),
+                              ),
+                            ),
+                            borderRadius: BorderRadius.circular(14),
+                            child: Container(
+                              padding: const EdgeInsets.all(14),
+                              decoration: BoxDecoration(
+                                color: kNavy,
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                              child: const Row(
+                                children: [
+                                  Icon(Icons.smart_toy_outlined,
+                                      color: kGold, size: 28),
+                                  SizedBox(width: 12),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text('Ask CampusBot',
+                                            style: TextStyle(
+                                                color: Colors.white,
+                                                fontWeight: FontWeight.bold,
+                                                fontSize: 15)),
+                                        Text(
+                                            'AI assistant for mess, events, buildings & faculty',
+                                            style: TextStyle(
+                                                color: Colors.white70,
+                                                fontSize: 12)),
+                                      ],
+                                    ),
+                                  ),
+                                  Icon(Icons.arrow_forward_ios,
+                                      color: Colors.white70, size: 14),
+                                ],
+                              ),
+                            ),
                           ),
 
                           const SizedBox(height: 28),

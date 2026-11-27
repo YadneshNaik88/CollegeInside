@@ -1,0 +1,18 @@
+{
+  "name": "collegeinside-ai-server",
+  "version": "1.0.0",
+  "description": "Express + MongoDB REST API that adds an AI Campus Assistant (Gemini) to CollegeInside",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "models": "node list-models.js",
+    "test": "node test.js"
+  },
+  "engines": { "node": ">=18" },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2",
+    "mongoose": "^8.4.0"
+  }
+}
